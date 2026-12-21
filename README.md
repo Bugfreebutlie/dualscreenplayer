@@ -92,7 +92,7 @@ release/
 
 ## 版本与测试
 
-- **v1.96（vc99）**：① Thor 分路音量适配：探测 `Settings.System.secondary_screen_volume_level` 存在或机型名含 Thor → 两路改 App 增益，滑块 / 机身音量键 / 滑块标题都跟着当前出声那一路，普通机型行为不变；② 副屏常显电量百分比（6 处界面 + 5 秒刷新）；③ 修复 v1.95 隐患：业务方法 `onRestart()` 与 Activity 生命周期同名且未调 super，切后台回前景会 `SuperNotCalledException` 闪退，已改名 `onRestartPlay()`。**编译通过**，待实机验证记录见 `release/双览播放器-v1.96-测试记录.txt`（Thor 无实机，按固件行为预判）。
+- **v1.96（vc99）**：① Thor 分路音量适配：探测 `Settings.System.secondary_screen_volume_level` 存在或机型名含 Thor → 两路改 App 增益，滑块 / 机身音量键 / 滑块标题都跟着当前出声那一路，普通机型行为不变；② 副屏常显电量百分比（6 处界面 + 5 秒刷新）；③ 修复 v1.95 隐患：业务方法 `onRestart()` 与 Activity 生命周期同名且未调 super，切后台回前景会 `SuperNotCalledException` 闪退，已改名 `onRestartPlay()`。小雕 + 中雕真机实测通过（播放 / onRestart 不闪退 / 非分路音量旧路径 / 副屏电量各页与 5 秒刷新），记录见 `release/双览播放器-v1.96-测试记录.txt`；Thor 分路音量无实机，按固件行为预判。
 - **v1.95（vc98）**：界面中 / 英自动识别——系统语言为中文时保持中文，其它语言自动切英文；`L.java` 收录 729 条界面文案英译。改动仅文案层，播放 / 双屏 / 儿童守护逻辑不变；上屏日期在英文下切 `Locale.US`（`Dec 21, Monday`）。两机（小雕 / 中雕）英文与中文界面实测通过。
 - **v1.94（vc97）**：片单匣编辑态按键打通——`ShelfView.navInner` 先判断 `selMode` 走多选按键；删除确认统一走 `showChoiceDialog`（原生 `AlertDialog` 不接收物理键）；编辑态 `A` 勾选 / `X` 移除（已勾 = 批量确认，未勾 = 单删当前集）；`Y / MENU` 进出编辑。详细真机验证见 `release/双览播放器-v1.94-测试记录.txt`。
 - 历史测试记录（v1.68–v1.95 及各版本说明）在工作区 `release/*-测试记录.txt`。
