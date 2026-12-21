@@ -107,7 +107,7 @@ public class StageView extends View {
     private final Random rabRnd = new Random();
 
     private final SimpleDateFormat clockFmt = new SimpleDateFormat("HH:mm", Locale.US);
-    private final SimpleDateFormat dateFmt = new SimpleDateFormat(L.t("M月d日 EEEE"), Locale.CHINA);
+    private final SimpleDateFormat dateFmt = new SimpleDateFormat(L.t("M月d日 EEEE"), L.isEn() ? Locale.US : Locale.CHINA);
 
     private final Runnable ticker = new Runnable() {
         @Override

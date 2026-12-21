@@ -1,6 +1,6 @@
 双览播放器 v1.95（versionCode 98）测试记录
 日期：2026-12-21
-APK：release/双览播放器-v1.95.apk（md5 91aca5a2fb9b3fd582a71f2f8d5f9634，923554 字节）
+APK：release/双览播放器-v1.95.apk（md5 cb514e5527309eb17bb457341fa18ca7，923554 字节）
 
 【需求】
 两个 app 加上英文，按地区语言自动识别，翻译完同步上传 GitHub。
@@ -9,7 +9,7 @@ APK：release/双览播放器-v1.95.apk（md5 91aca5a2fb9b3fd582a71f2f8d5f9634�
 1. 新增 app/src/com/gamma/dualscreenplayer/L.java：
    - detect()：Locale.getDefault().getLanguage() 为 zh / zh-* / cmn / yue → 中文；其余语言 → 英文。
    - t(zh)：英文界面下查词表返回英文，缺失时回退中文原文；中文界面直接返回原文。
-   - 词表 729 条（7 组 fillN），覆盖全部界面中文文案（按钮 / 提示 / 帮助页 / 儿童守护 / 搜索键盘等）。
+   - 词表 733 条（7 组 fillN），覆盖全部界面中文文案（按钮 / 提示 / 帮助页 / 儿童守护 / 搜索键盘等）。
 2. 22 个源文件中 1026 处含中文的字符串字面量改为 L.t("原文")（保留原有转义与拼接）。
 3. 逻辑比较防呆：
    - 用按钮标签做比较的位置（ShelfView / MainActivity 等）两边同时走 L.t()，英文下仍一致；
@@ -17,11 +17,24 @@ APK：release/双览播放器-v1.95.apk（md5 91aca5a2fb9b3fd582a71f2f8d5f9634�
    - Sort.java 中文数字（零一二…）、SubtitleTrack 字幕语言标记（简/中）、MainActivity「季」等内部判断保持原样，不参与翻译。
 4. 版本：Manifest / build_player.sh 同步 1.94(vc97) → 1.95(vc98)。
 
+【真机实测（2026-12-21 15:27~16:05）】
+设备：小雕 eca40338（1920×1080 + 1280×960，Android 14）、中雕 b339d9dd（Android 16）。
+用按应用语言切换：`cmd locale set-app-locales com.gamma.dualscreenplayer --user 0 --locales en-US`（不动系统语言）。
+- 小雕 / 中雕英文：
+  · 下屏选片台「DualView · Choose a scene / Normal viewing · All playlists · full controls / Kids Guard / Parent / Quit app」全部英文，无截断；
+  · 上屏时钟「DualView · Dual Screen / Dec 21, Monday / Battery 94% / Pick a scene to start」英文；
+  · 下屏片单匣（Play all / Back to playback / Storage / Select / Search / Help / New）、上屏静帧预览与「Waiting for playback」英文；
+  · 帮助页（按钮说明长文）英文完整显示，无溢出；
+  · 播放控制（Pause / Play both / Play audio / 1× Speed / ← Back to playback 等）与上屏「Now playing · Top A」英文；
+  · 搜索页：39 键英文键盘、提示「16 eps · press OK to see all」正常。
+- 实测发现并修复：
+  · 上屏日期出现「12月 21, 星期一」（StageView.dateFmt 固定 Locale.CHINA，格式串已英译但月份/星期仍中文）
+    → 改为 `L.isEn() ? Locale.US : Locale.CHINA`，复测「Dec 21, Monday」正常；
+  · 搜索标题「In “xxx” search」语序生硬 →「在「」」译为 `Search “`、「」里搜索」译为 `”`，复测「Search “安全警长啦咘啦哆第一季”」。
+- 中文系统（清除 per-app locale 后）复测：界面恢复中文，上屏日期「12月21日 星期一」正常。
+- 说明：片名/季名（如「安全警长啦咘啦哆第一季」）为用户媒体库数据，不随界面语言翻译，属预期。
+
 【校验】
-- i18n_tool.py verify app：missing=0 extra=0，bad_fmt=0（仅 1 条“±5% per step”被脚本正则误报为格式符，该串不参与 String.format），bad_newlines=0。
+- i18n_tool.py verify app：missing=0；bad_fmt=0（仅 1 条“±5% per step”被脚本正则误报为格式符，该串不参与 String.format），bad_newlines=0。
 - 逻辑前缀（用于 startsWith 比较的 9 个键）英文前缀关系检查：0 处不一致。
 - ./build_player.sh：aapt2 compile / link、javac、d8、package、zipalign、sign 全部通过；aapt2 dump badging 显示 versionCode=98 versionName=1.95。
-
-【真机测试】
-本轮工作区 adb 无设备连接（adb devices 为空），未做真机实测；中文界面走原字符串路径无改动，
-英文界面排版（较长英文在按钮/胶囊中的宽度）待在设备上复核。

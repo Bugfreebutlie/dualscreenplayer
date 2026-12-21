@@ -234,7 +234,7 @@ final class L {
         m.put("」排序方式", "” sort order");
         m.put("」的集", "”");
         m.put("」移除这 ", "” Remove ");
-        m.put("」里搜索", "” search");
+        m.put("」里搜索", "”");
         m.put("」：上屏在放 4K，本机同时只能解一路", "”: the top screen is playing 4K, only one 4K stream at a time");
         m.put("」：找到 ", "”: found ");
         m.put("一次翻 10 行", "Jump 10 rows");
@@ -439,7 +439,7 @@ final class L {
         m.put("回到锁屏，明天再来", "Back to lock screen, come back tomorrow");
         m.put("圆角信息卡（封面 + 状态胶囊「第 k / N 集」+ 片名 + 「下一集 …」）→ 粗进度卡 → 五颗自绘图标键（上一集 · -10s · 暂停/播放 · +10s · 下一集）→「画面与声音」小标题 + 并排亮度/音量滑条 → 一排 5 颗入口键（↺ 从头 · 倍速 · 字幕 · ▶ 双屏同放 · ☰ 说明）→ 最底「▶ 返回播放 / ■ 停止 / ✕ 退出软件」；儿童模式隐藏危险入口、行高间距放大", "Rounded info card (cover + status chip “Ep k / N” + title + “Next: …”) → thick progress card → five custom icon keys (previous · -10s · pause/play · +10s · next) → “Picture & sound” heading + side-by-side brightness/volume sliders → a row of 5 entry keys (↺ Restart · Speed · Subtitle · ▶ Play both · ☰ Help) → bottom “▶ Back to playback / ■ Stop / ✕ Quit app”; Kids Mode hides risky entries and enlarges row height and spacing");
         m.put("在 0.75× → 1.0× → 1.25× → 1.5× → 2.0× 间循环，按钮上直接显示当前倍速；选好的倍速会记住，切下一集 / 重开软件都沿用", "Cycles through 0.75× → 1.0× → 1.25× → 1.5× → 2.0× and shows the current speed on the button; the chosen speed is remembered across episodes and restarts");
-        m.put("在「", "In “");
+        m.put("在「", "Search “");
         m.put("在「顶栏 → 列表 → 底栏」之间换落点，再按 A 就是点那个按钮", "Moves focus between “top bar → list → bottom bar”; pressing A then clicks that button");
         m.put("在下方屏幕选一部动画 · A 播放", "Pick a cartoon on the bottom screen · A Play");
         m.put("在下方屏幕选片单和封面 · A 播放", "Pick a playlist and cover on the bottom screen · A Play");
