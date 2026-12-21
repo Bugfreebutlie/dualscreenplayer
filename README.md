@@ -86,3 +86,7 @@ release/
 APK（v1.94）MD5：`76c19e3ca9a9997d6809524b35ea98da`
 
 > 个人自用项目，仅在两台双屏掌机上实测；不同机型副屏的 `displayId` / 分辨率差异请自行适配。APK 为 debug 签名。
+
+## License
+
+本项目基于 [MIT License](LICENSE) 开源，© 2026 Bugfreebutlie。
