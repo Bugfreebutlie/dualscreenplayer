@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 默认（英文）名称：Layerview；中文见 values-zh -->
+    <string name="app_name">Layerview</string>
+</resources>

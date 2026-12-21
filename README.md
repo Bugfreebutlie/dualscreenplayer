@@ -1,0 +1,88 @@
+# 双览 · 双屏播放器（DualScreenPlayer）
+
+专为 **双屏安卓掌机** 做的本地视频播放器：**上屏看片，下屏选片与控制**，两块屏各干各的。
+
+- 包名：`com.gamma.dualscreenplayer`
+- 当前版本：**v1.94（versionCode 97）**
+- 实测设备：Retroid Pocket Duo Lite / GammaOS（小雕：上屏 1920×1080 `display 0` + 下屏 1280×960 `display 1`；中雕：副屏 `displayId=2`）
+
+## 功能
+
+- **双屏分工**：上屏全屏播放 / 空闲看板，下屏片单匣 + 控制台。下屏 `BottomActivity` 使用独立 `taskAffinity`，主界面退出或任务回收时不会串到上屏。
+- **片单匣**：三列真封面网格、`L1 / R1` 切换片单、上屏静帧预览；新建 / 编辑片单（新建文件夹片单）、单部移除、多选批量移除、删除整个片单；记住续播进度（继续观看）。
+- **播放控制**：暂停、进度拖动、±10 秒、从头、倍速、亮度 / 音量、进度续播；连播与自动下一集；`R3` 切屏。
+- **双屏同放**：`MENU` 选片台，两屏各自独立进度 / 倍速，可对调、换片、切音源；**同一时刻只硬解一路 4K**（另一个源标灰 + 拦截弹窗）。
+- **空闲时钟 · 上屏四态**：翻页时钟 / 静帧预览 / 3 秒信息条 + 小兔子彩蛋（不定时从屏幕边缘蹦出、全屏随机路点）。
+- **搜索与外挂字幕**：39 键屏幕键盘，全拼 / 首字母实时过滤预览；同名 `.zh.srt`（如 `movie.mp4` 旁的 `movie.zh.srt`）自动加载。
+- **儿童守护（KidMode）**：选片文件夹、两次 4 位 PIN、时间计划、儿童卡片墙与按键锁；家长设置（密码进入：管理片单 / 添加第二季 / 改名 / 移除）；连续观看 20 分钟护眼休息 20 秒；时长 / 时段时间锁；`L1+R1` 组合键退出。
+- **存储浏览**：顶栏存储入口，内部存储 / TF 卡，目录 / 视频数 / 剩余空间，`＋ 存为列表`。
+- **帮助页**：完整键位说明按场景分组、上下滚动。
+- **防截屏**：两屏窗口均设 `FLAG_SECURE`。
+
+## 按键
+
+| 按键 | Android KeyCode | 说明（不同页面略有差异，以屏内提示 / 帮助页为准） |
+|---|---|---|
+| A / B / X / Y | 23 / 4 / 99 / 100 | 确认、返回、勾选 / 切换等 |
+| L1 / R1 | 102 / 103 | 切换片单 / 页签、快进快退辅助 |
+| L2 / R2 | 104 / 105 | 面板 / 家长设置等 |
+| L3 / R3 | 106 / 107 | 功能键 / 切屏 |
+| START / SELECT / MENU | 108 / 109 / 110 | 开始 / 选择 / 菜单（帮助、选片台） |
+
+## 构建
+
+不依赖 Gradle，直接用 `aapt2 + javac + d8 + apksigner`：
+
+```bash
+./build_player.sh        # 输出 ./DualScreenPlayer.apk
+```
+
+依赖（体积较大，未提交到仓库）：
+
+- `tools/android-sdk/platforms/android-34/android.jar`
+- `tools/android-sdk/build-tools/<ver>/`（`aapt2`、`d8`、`zipalign`、`apksigner`）
+- `tools/jdk`（`javac`、`keytool`）
+- `python3`（用于把 `classes.dex` 打进 APK）
+
+两者默认按 `build_player.sh` 顶部的 `SDK` / `JDK` 路径读取，可按本机环境修改。首次构建会自动生成 `tools/debug.keystore`（口令 `android`，仅供调试，勿用于正式发布）。
+
+## 目录结构
+
+```
+app/
+  AndroidManifest.xml
+  res/                    图标与字符串资源
+  src/com/gamma/dualscreenplayer/
+    MainActivity.java     上屏主界面
+    BottomActivity.java   下屏控制台（独立 taskAffinity）
+    ShelfView.java        片单匣（三列网格 / 多选 / 编辑）
+    ListScreen.java       片单列表
+    ControlView.java      下屏控制台控件
+    PlayerController.java 播放控制
+    SecondPlayer.java     双屏同放（第二路解码）
+    DualView.java         双屏同放画面
+    StageView.java        上屏四态舞台
+    SceneView.java        场景层（普通观看 / 儿童守护入口）
+    Kid*.java             儿童守护（KidMode / KidHomeView / KidLockView / KidPinView / KidSettingsView / KidRestView）
+    SearchPadView.java    39 键屏幕键盘
+    SearchText.java       搜索
+    SubtitleTrack.java    外挂字幕
+    FolderPlaylists.java  文件夹片单
+    WatchProgress.java    续播进度
+    HelpView.java         按键说明
+    Theme.java / Ui.java  配色与通用 UI
+    Nano.java / AudioRouting.java / SeekCard.java / QuitConfirm.java / DiscView.java / GadgetSlider.java / ChoicePadView.java / Sort.java / Library.java / SecondPlayer.java
+build_player.sh           构建脚本
+release/
+  双览播放器-v1.94.apk
+  双览播放器-v1.94-测试记录.txt
+```
+
+## 版本与测试
+
+- **v1.94（vc97）**：片单匣编辑态按键打通——`ShelfView.navInner` 先判断 `selMode` 走多选按键；删除确认统一走 `showChoiceDialog`（原生 `AlertDialog` 不接收物理键）；编辑态 `A` 勾选 / `X` 移除（已勾 = 批量确认，未勾 = 单删当前集）；`Y / MENU` 进出编辑。详细真机验证见 `release/双览播放器-v1.94-测试记录.txt`。
+- 历史测试记录（v1.68–v1.94 及各版本说明）在工作区 `release/*-测试记录.txt`。
+
+APK（v1.94）MD5：`76c19e3ca9a9997d6809524b35ea98da`
+
+> 个人自用项目，仅在两台双屏掌机上实测；不同机型副屏的 `displayId` / 分辨率差异请自行适配。APK 为 debug 签名。

@@ -1,0 +1,66 @@
+双览播放器 v1.94（versionCode 97）测试记录
+日期：2026-12-20
+APK：release/双览播放器-v1.94.apk（md5 76c19e3ca9a9997d6809524b35ea98da，907170 字节）
+
+【用户反馈】
+1. 下屏片单匣里没有「单选一张片单然后删除」的操作；
+2. 多选没有按键可以操作；触摸进了多选后提示「按 A 是选择片单」，按 A 却进了片单里的片；
+3. 进去片单后，要能删除单部片子，也能进多选删除多部片子。
+
+【根因】
+- ShelfView.navInner() 没有检查 selMode，多选态的 navSel()（A 勾选/取消、顶栏↔片单匣导航）是死代码：
+  多选态按 A 走的是普通逻辑（片单匣里切到网格/网格里直接播放）→ 表现就是「按 A 进了片单」。
+- 片单菜单的「删除列表」(showDelete) 及批量移除确认框 (batchRemoveEpisodes/batchDeleteLists) 用的是原生
+  AlertDialog，没有接 trackPadDlg/下屏选择菜单：下屏弹窗物理按键（只投上屏）无法确认/取消。
+- 片单编辑态（PAGE_LIST editing，本身即多选）只有触摸行尾 ✕ 单删和底栏按钮；没有按键单删入口，
+  也没有按键提示。
+
+【修复】
+1. ShelfView.navInner()：开头 if (selMode) return navSel(keyCode)。多选态 A=勾选/取消，↑↓ 移动、
+   ↑ 到顶栏（全选/完成）←→ 切换、A 确认；X=全选（MainActivity）、Y=删除选中、B=完成。
+2. ShelfView.setRailFocus()：多选态移动焦点不回调 onPlaylistFocus（不扫文件夹）；setSelMode(false)
+   退出多选时对当前高亮片单补一次 onPlaylistFocus，右栏网格同步到当前片单。
+3. 删除类确认框统一改为下屏 ChoicePadView（showChoiceDialog：↑↓ 选择 · A 确认 · B 取消，触摸可点）：
+   · showDelete（手动片单删除；顺带删完刷新书架 refreshShelf）、
+   · shelfRemoveFolder（文件夹片单移除）、
+   · shelfDeleteSelected（多选删除 N 张）、
+   · batchDeleteLists、batchRemoveEpisodes（片单内批量移除 N 集）。
+4. 片单内容页（PAGE_LIST）：
+   · 编辑态（按 Y / MENU / START 或顶栏「▤ 编辑」进入，行首 ☐ 勾选框）：A=勾选/取消；
+     X=若已勾选多集 → 移除勾选的（弹确认框）；未勾选 → 直接移除当前选中的单集（带 ↩ 撤销）；
+     底栏「＋ 添加视频到列表」「🗑 移除这 N 集」照旧；顶栏「↩ 撤销」照旧。
+   · 非编辑态按 Y 进编辑（原逻辑），提示语在上屏空闲预览与新 toast 里写明。
+5. 提示文案：书架底栏「X 菜单/删除」；书架多选/非多选上屏 hint；片单页预览 hint 按编辑/非编辑显示
+   「A 勾选 · X 移除这集 · 底栏「🗑」批量移除 · B 完成」/「A 播放 · Y 编辑（删单集 / 多选删）· B 返回」；
+   headerSub 编辑态提示同步；onTool2 空选 toast 改为「先按 A 勾选要移除的集（或直接按 X 移除当前这一集）」。
+6. 新增日志：ShelfView toggleSelAt → shelf sel toggle idx -> n；removeEpisode → remove episode idx -> left n；
+   enterEdit → enter edit list=…；showDelete/shelfRemoveFolder 日志。
+7. HelpView 文案同步（下屏匣子 X 菜单可删 / ☑ 多选 单选一张删这张 / ▤ 编辑 详情）。
+8. 版本 v1.93→v1.94 / vc96→vc97（build_player.sh 与 AndroidManifest.xml 双写）。
+
+【实测 · 小雕 eca40338】
+- 构建 ./build_player.sh OK；install -r 成功。
+- 书架多选按键：书架按 上 上 右 A → 日志 shelf sel mode ON；按 A → shelf sel toggle 0 -> 1，再按 A → toggle 0 -> 0。
+- 单张片单删除（勾 1 张）：A 勾选 0 号（文件夹片单「亚洲欧美」）→ Y → 下屏出现 ChoicePadView；B 取消后 ChoicePadView 消失；
+  再 Y → A 确认 → 日志 shelf delete selected: manual=0 folder=1；folder_lists.xml 变为 count=0（测试残留片单被删）。
+- 多选顶栏：进入多选 → 上 到顶栏（全选）→ A 全选 → Y 弹出 ChoicePadView（说明全选生效）→ B 取消 → B 退出 →
+  日志 shelf sel mode OFF，回到 ShelfView 普通态。
+- 片单内单删 / 批量删（临时手动片单「测试片单」4 集）：
+  · 书架 切到最后一张片单 X 菜单 → ↓ A「▤ 编辑这个列表」→ 日志 enter edit list=测试片单（ListScreen）。
+  · A → sel toggle 0 -> 1；↓ A → sel toggle 1 -> 2；X → 出现 ChoicePadView（移除这 2 集确认框）；B 取消。
+  · X → A 确认 → 日志 batch remove eps: 2 -> left 2（p11 剩 2 条）。
+  · L2（一步到顶栏）→ A（↩ 撤销）→ p11 恢复 4 条。
+  · 无勾选按 X → 日志 remove episode idx=0 -> left 3 (安全警长…第1集)；p11 剩 3 条且第一集变为第2集。
+  · B 退出编辑 → 再按 Y → 日志 enter edit list=测试片单（Y 快捷进编辑正常）。
+- 全程无崩溃/无 ANR。
+- 小雕数据恢复：library.xml / library_backup.xml 还原为测试前备份（11 个手动片单，无测试片单）；
+  folder_lists.xml 清为 count=0（测试前残留的「亚洲欧美」已随测试删除，确认不是用户数据）；
+  重启后进入书架 ShelfView 正常加载。
+
+【实测 · 中雕 b339d9dd】
+- 本轮安装前设备已离线（adb devices 只有 eca40338；kill-server 重启、adb connect 192.168.1.114:5555 被拒、
+  mDNS 无服务），Apk 尚未安装到中雕。待设备重新连上后 install -r 即可（v1.94 与 v1.93 逻辑相同，仅本版改动）。
+
+【归档】
+- release/双览播放器-v1.94.apk
+- release/双览播放器-v1.94-测试记录.txt
