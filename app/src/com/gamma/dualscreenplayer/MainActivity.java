@@ -260,8 +260,8 @@ public class MainActivity extends Activity
         public void onAction(int which) {
             String[] t = pickTopActions();
             if (which < 0 || which >= t.length) return;
-            if ("⇄ 来源".equals(t[which])) pickSourceMenu();
-            else if ("✓ 完成".equals(t[which])) closePick();
+            if (L.t("⇄ 来源").equals(t[which])) pickSourceMenu();
+            else if (L.t("✓ 完成").equals(t[which])) closePick();
         }
         public void onTool() {}
         public void onTool2() {}
@@ -524,7 +524,7 @@ public class MainActivity extends Activity
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView en = new TextView(this);
-        en.setText("双 览 · L A Y E R V I E W");
+        en.setText(L.t("双 览 · L A Y E R V I E W"));
         en.setTextColor(Theme.TXT_DIM);
         en.setTextSize(12);
         card.addView(en, wrap());
@@ -565,7 +565,7 @@ public class MainActivity extends Activity
 
         // 底边落碟槽提示
         TextView slot = new TextView(this);
-        slot.setText("▬  按 A 把碟片插上上屏播放  ▬");
+        slot.setText(L.t("▬  按 A 把碟片插上上屏播放  ▬"));
         slot.setTextColor(Theme.TXT_DIM);
         slot.setTextSize(14);
         slot.setGravity(Gravity.CENTER);
@@ -576,7 +576,7 @@ public class MainActivity extends Activity
         // 装到没有第二块屏的机器上时，至少说清楚为什么没有操作区
         if (BottomActivity.pick(this) == null) {
             TextView noSecond = new TextView(this);
-            noSecond.setText("未检测到第二块屏幕\n本应用是给双屏掌机用的：上屏看片、下屏选片和操作");
+            noSecond.setText(L.t("未检测到第二块屏幕\n本应用是给双屏掌机用的：上屏看片、下屏选片和操作"));
             noSecond.setTextColor(Theme.WARN);
             noSecond.setTextSize(16);
             noSecond.setGravity(Gravity.CENTER);
@@ -842,7 +842,7 @@ public class MainActivity extends Activity
                 return;
             }
             if (page == PAGE_KID) { goScene(); return; }      // 动画墙 → 儿童场景层（退出卡/继续看）
-            toast("要退出儿童模式：回场景层选「退出儿童模式」并输入家长密码");
+            toast(L.t("要退出儿童模式：回场景层选「退出儿童模式」并输入家长密码"));
             return;
         }
         if (page == PAGE_KIDLISTS) {       // 儿童片单管理：返回 = 回家长设置
@@ -911,7 +911,7 @@ public class MainActivity extends Activity
         long now2 = android.os.SystemClock.uptimeMillis();
         if (now2 - lastExitAskAt > 4000) {
             lastExitAskAt = now2;
-            toast("已在首页 · 要退出请用「✕ 退出软件」按钮");
+            toast(L.t("已在首页 · 要退出请用「✕ 退出软件」按钮"));
         }
         return;
     }
@@ -1339,7 +1339,7 @@ public class MainActivity extends Activity
                 case KeyEvent.KEYCODE_BUTTON_SELECT:
                     if (dup(keyCode, repeatCount)) return true;
                     onAudioCycle();
-                    Toast.makeText(dlgCtx(), "音源：" + AudioRouting.name(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(dlgCtx(), L.t("音源：") + AudioRouting.name(), Toast.LENGTH_SHORT).show();
                     return true;
                 // X：换片（等于面板上的「≡ 换片」，不用再摸屏幕去点）
                 case KeyEvent.KEYCODE_BUTTON_X:
@@ -1427,7 +1427,7 @@ public class MainActivity extends Activity
                 case KeyEvent.KEYCODE_BUTTON_SELECT:
                     if (dup(keyCode, repeatCount)) return true;
                     AudioRouting.set(AudioRouting.MODE_A);
-                    toast("音源：上屏 A（进了双源才能切）");
+                    toast(L.t("音源：上屏 A（进了双源才能切）"));
                     return true;
                 // X：回列表继续浏览，上屏不断片（等于「▶ 返回播放」按钮）
                 case KeyEvent.KEYCODE_BUTTON_X:
@@ -1512,7 +1512,7 @@ public class MainActivity extends Activity
                             return true;
                         }
                     }
-                    toast("先用 A 勾选要移除的集，或选到某一集再按 X");
+                    toast(L.t("先用 A 勾选要移除的集，或选到某一集再按 X"));
                     return true;
                 }
                 if (tryKidIngestSelectedRow()) return true;
@@ -1534,7 +1534,7 @@ public class MainActivity extends Activity
                 if (dup(keyCode, repeatCount)) return true;
                 if (playing) {
                     onAudioCycle();
-                    toast("音源：" + AudioRouting.name());
+                    toast(L.t("音源：") + AudioRouting.name());
                     return true;
                 }
                 return false;
@@ -1702,7 +1702,7 @@ public class MainActivity extends Activity
             kidResting = false;
             page = PAGE_SCENE;
             goScene();
-            toast("儿童守护配置已清空");
+            toast(L.t("儿童守护配置已清空"));
             return;
         }
         // 调试入口：--ez kid_limit_test true（把今日已看顶到每日上限，验证时间锁）
@@ -1825,9 +1825,9 @@ public class MainActivity extends Activity
                 if (kidSettingsView != null) {
                     KidSettingsView sv = kidSettingsView;
                     if (kidSetupPlan) {
-                        sv.setHeader("第 3 步 · 共 3 步", "定好时间计划",
-                                "之后在儿童首页按 R2 输家长密码还能改 · 左右调值",
-                                "↑↓ 选择 · ←→ 调整 · A 开始儿童模式 · B 取消设置");
+                        sv.setHeader(L.t("第 3 步 · 共 3 步"), L.t("定好时间计划"),
+                                L.t("之后在儿童首页按 R2 输家长密码还能改 · 左右调值"),
+                                L.t("↑↓ 选择 · ←→ 调整 · A 开始儿童模式 · B 取消设置"));
                         sv.setItems(buildKidSetupPlanItems());
                     } else {
                         sv.resetHeader();
@@ -1905,7 +1905,7 @@ public class MainActivity extends Activity
                 controls.setSpeedLabel(player.speed());
                 controls.setSubtitleState(player.hasSubtitle(), player.subtitleOn());
                 controls.setResumeNote(player.resumedFromMs() > 0
-                        ? "已从 " + WatchProgress.timeText(player.resumedFromMs()) + " 继续" : "");
+                        ? L.t("已从 ") + WatchProgress.timeText(player.resumedFromMs()) + L.t(" 继续") : "");
             }
             // 儿童模式顶部常显「第 k / N 集」；普通模式用默认标签「正在播放 · 上屏 A」。
             controls.setNotice(kidMode ? dualStateLine() : null);
@@ -1978,7 +1978,7 @@ public class MainActivity extends Activity
     private void openHelp() {
         if (BottomActivity.instance == null) {
             BottomActivity.ensureRunning(this);
-            toast("下屏还没起来，稍等一下再试");
+            toast(L.t("下屏还没起来，稍等一下再试"));
             return;
         }
         if (helpOpen) return;
@@ -2034,32 +2034,32 @@ public class MainActivity extends Activity
         if (pickSel < 0) pickSel = 0;
         pickScreen.setRows(pickRows);
         pickScreen.setSelectMode(false);
-        pickScreen.render("为下屏选片", pickHeaderSub(), pickBackText(),
+        pickScreen.render(L.t("为下屏选片"), pickHeaderSub(), pickBackText(),
                 pickTopActions(), null, null, pickSel, null);
         pickScreen.scrollToSelected();
     }
 
     private String[] pickTopActions() {
-        return new String[]{"⇄ 来源", "✓ 完成"};
+        return new String[]{L.t("⇄ 来源"), L.t("✓ 完成")};
     }
 
     private String pickBackText() {
-        if (pickSource == 1 && pickListIdx >= 0) return "← 片单列表";
-        if (pickSource == 2) return "⬆ 上级";
-        return pickFromCtl ? "← 取消换片" : "← 回播放";
+        if (pickSource == 1 && pickListIdx >= 0) return L.t("← 片单列表");
+        if (pickSource == 2) return L.t("⬆ 上级");
+        return pickFromCtl ? L.t("← 取消换片") : L.t("← 回播放");
     }
 
     private String pickHeaderSub() {
         if (dualBlockMsg != null || (player != null && player.is4K()))
-            return "⚠ 上屏在放 4K · 下屏只能选 1080p 及以下（本机同时只解一路 4K，两路 4K 会卡死）";
-        if (pickFromCtl) return "选一部新片给下屏 B · 现在没在播 · 选好即开播 · 返回 = 取消";
-        if (pickSource == 0) return "当前片单 · 点一集交给下屏 B";
+            return L.t("⚠ 上屏在放 4K · 下屏只能选 1080p 及以下（本机同时只解一路 4K，两路 4K 会卡死）");
+        if (pickFromCtl) return L.t("选一部新片给下屏 B · 现在没在播 · 选好即开播 · 返回 = 取消");
+        if (pickSource == 0) return L.t("当前片单 · 点一集交给下屏 B");
         if (pickSource == 1) {
             if (pickListIdx >= 0 && pickListIdx < lists.size())
-                return "片单「" + lists.get(pickListIdx).name + "」· 点一集交给下屏 B";
-            return "选一个片单，再挑一集给下屏 B";
+                return L.t("片单「") + lists.get(pickListIdx).name + L.t("」· 点一集交给下屏 B");
+            return L.t("选一个片单，再挑一集给下屏 B");
         }
-        return "本机目录 · 点视频交给下屏 B（上屏继续播）";
+        return L.t("本机目录 · 点视频交给下屏 B（上屏继续播）");
     }
 
     private void fillPickRows() {
@@ -2072,7 +2072,7 @@ public class MainActivity extends Activity
             if (pickListIdx < 0) {
                 for (int i = 0; i < lists.size(); i++) {
                     Library.Item it = lists.get(i);
-                    ListScreen.Row r = new ListScreen.Row("🎞", it.name, it.paths.size() + " 集",
+                    ListScreen.Row r = new ListScreen.Row("🎞", it.name, it.paths.size() + L.t(" 集"),
                             Integer.valueOf(i));
                     r.dir = true;
                     pickRows.add(r);
@@ -2099,7 +2099,7 @@ public class MainActivity extends Activity
                 public int compare(File a, File b) { return Sort.natural(a.getName(), b.getName()); }
             });
             for (File d : dirs) {
-                ListScreen.Row r = new ListScreen.Row("📁", d.getName(), "文件夹 ›", d);
+                ListScreen.Row r = new ListScreen.Row("📁", d.getName(), L.t("文件夹 ›"), d);
                 r.dir = true;
                 pickRows.add(r);
             }
@@ -2109,7 +2109,7 @@ public class MainActivity extends Activity
         android.util.Log.i("DualPlayer", "pick rows src=" + pickSource
                 + " listIdx=" + pickListIdx + " n=" + pickRows.size());
         if (pickRows.isEmpty()) {
-            ListScreen.Row r = new ListScreen.Row("", "这里没有可选的视频", "点「⇄ 来源」换一处找", null);
+            ListScreen.Row r = new ListScreen.Row("", L.t("这里没有可选的视频"), L.t("点「⇄ 来源」换一处找"), null);
             r.dim = true;
             pickRows.add(r);
         }
@@ -2149,11 +2149,11 @@ public class MainActivity extends Activity
 
     private void addPickVideoRow(String p) {
         File f = new File(p);
-        String sub = f.canRead() ? mb(f.length()) : "已移动或删除";
+        String sub = f.canRead() ? mb(f.length()) : L.t("已移动或删除");
         boolean now = second != null && second.isPrepared() && p.equals(second.currentPath());
         boolean block = f.canRead() && blockTwo4Kcached(p);
         ListScreen.Row r = new ListScreen.Row("🎬", f.getName(),
-                now ? "▶ 正在下屏播 · " + sub : (block ? "4K · 和上屏抢解码器，下屏放不了" : sub), p);
+                now ? L.t("▶ 正在下屏播 · ") + sub : (block ? L.t("4K · 和上屏抢解码器，下屏放不了") : sub), p);
         if (!f.canRead() || block) r.dim = true;
         pickRows.add(r);
     }
@@ -2197,8 +2197,8 @@ public class MainActivity extends Activity
             if (src != null && !src.isEmpty()) dualList = new ArrayList<String>(src);
             pickFromCtl = false;
             closePick();
-            if (dualView != null) dualView.showBanner("按键控：下屏 B · 底部快捷条可点 · 菜单开面板", 1800);
-            Toast.makeText(dlgCtx(), "下屏已切换：" + new File(path).getName(), Toast.LENGTH_SHORT).show();
+            if (dualView != null) dualView.showBanner(L.t("按键控：下屏 B · 底部快捷条可点 · 菜单开面板"), 1800);
+            Toast.makeText(dlgCtx(), L.t("下屏已切换：") + new File(path).getName(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2258,9 +2258,9 @@ public class MainActivity extends Activity
     }
 
     private void pickSourceMenu() {
-        final String[] names = {"当前片单", "其他片单", "本机目录"};
+        final String[] names = {L.t("当前片单"), L.t("其他片单"), L.t("本机目录")};
         AlertDialog dlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("下屏 B 从哪里选片")
+                .setTitle(L.t("下屏 B 从哪里选片"))
                 .setSingleChoiceItems(names, pickSource, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         pickSource = which;
@@ -2271,7 +2271,7 @@ public class MainActivity extends Activity
                         renderBottom(0);
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(L.t("取消"), null)
                 .create();
         dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
             public void onDismiss(DialogInterface d) { modalOpen = false; }
@@ -2308,131 +2308,131 @@ public class MainActivity extends Activity
 
     private String headerTitle() {
         if (page == PAGE_KIDPICK) {
-            if ("new_folderlist".equals(kidPickAfter)) return "选择文件夹当片单";
-            if ("kidlists".equals(kidPickAfter)) return "添加儿童片单";
-            return "选择儿童文件夹";
+            if ("new_folderlist".equals(kidPickAfter)) return L.t("选择文件夹当片单");
+            if ("kidlists".equals(kidPickAfter)) return L.t("添加儿童片单");
+            return L.t("选择儿童文件夹");
         }
-        if (page == PAGE_KIDLISTS) return "儿童片单（" + KidMode.folders(this).size() + " 个）";
+        if (page == PAGE_KIDLISTS) return L.t("儿童片单（") + KidMode.folders(this).size() + L.t(" 个）");
         if (page == PAGE_DIR) {
-            if (adding && addTarget != null) return "添加到「" + addTarget.name + "」";
-            if (isStorageRoot(current)) return "选择存储";
+            if (adding && addTarget != null) return L.t("添加到「") + addTarget.name + "」";
+            if (isStorageRoot(current)) return L.t("选择存储");
             if (current == null) return "";
             if (isVolumeRoot(current)) return volumeLabel(current);
             return current.getName();
         }
         if (page == PAGE_LIST) {
             String n = curList == null ? "" : curList.name;
-            return editing ? "编辑：" + n : n;
+            return editing ? L.t("编辑：") + n : n;
         }
-        return "我的列表";
+        return L.t("我的列表");
     }
 
     private String headerSub() {
         if (page == PAGE_KIDLISTS) {
             int n = KidMode.folders(this).size();
-            return n + " 个文件夹片单 · 孩子能看到的就是这些文件夹里的视频";
+            return n + L.t(" 个文件夹片单 · 孩子能看到的就是这些文件夹里的视频");
         }
         if (page == PAGE_KIDPICK) {
             if (current == null) return "";
-            if (isStorageRoot(current)) return "内部存储 / TF 卡";
+            if (isStorageRoot(current)) return L.t("内部存储 / TF 卡");
             if (isVolumeRoot(current)) return volumeLabel(current);
             return current.getAbsolutePath();
         }
         if (page == PAGE_DIR) {
-            if (isStorageRoot(current)) return "内部存储 / TF 卡 · 进入后选文件夹";
+            if (isStorageRoot(current)) return L.t("内部存储 / TF 卡 · 进入后选文件夹");
             int d = 0, v = 0;
             for (File f : entries) {
                 if (f.isDirectory()) d++;
                 else v++;
             }
-            if (adding) return "点视频就加进列表 · 点文件夹继续往下";
+            if (adding) return L.t("点视频就加进列表 · 点文件夹继续往下");
             String loc = current == null ? "" : (isVolumeRoot(current) ? volumeLabel(current)
                     : current.getAbsolutePath());
-            return d + " 个文件夹 · " + v + " 个视频" + (loc.isEmpty() ? "" : " · " + loc);
+            return d + L.t(" 个文件夹 · ") + v + L.t(" 个视频") + (loc.isEmpty() ? "" : " · " + loc);
         }
         if (page == PAGE_LIST) {
             if (curList == null) return "";
             if (selMode || editing) {
-                return "共 " + curList.paths.size() + " 集 · " + (selSet.isEmpty()
-                        ? "A 勾选 · X 移除当前 · 底栏批量移除"
-                        : "已勾 " + selSet.size() + " 集 · X 或底栏「🗑」移除");
+                return L.t("共 ") + curList.paths.size() + L.t(" 集 · ") + (selSet.isEmpty()
+                        ? L.t("A 勾选 · X 移除当前 · 底栏批量移除")
+                        : L.t("已勾 ") + selSet.size() + L.t(" 集 · X 或底栏「🗑」移除"));
             }
             if (!listQuery.isEmpty()) {
-                return "搜索「" + listQuery + "」· 匹配 " + matchedListCount(listQuery)
-                        + " / " + curList.paths.size() + " 集 · 顶栏「✕ 清除」恢复全部";
+                return L.t("搜索「") + listQuery + L.t("」· 匹配 ") + matchedListCount(listQuery)
+                        + " / " + curList.paths.size() + L.t(" 集 · 顶栏「✕ 清除」恢复全部");
             }
-            return curList.paths.size() + " 集";
+            return curList.paths.size() + L.t(" 集");
         }
-        if (kidMode && page == PAGE_HOME) return "儿童模式 · " + rows.size() + " 个片单";
+        if (kidMode && page == PAGE_HOME) return L.t("儿童模式 · ") + rows.size() + L.t(" 个片单");
         if (selMode) {
-            return lists.size() + " 个列表 · " + (selSet.isEmpty()
-                    ? "点行勾选，底部批量删除" : "已勾 " + selSet.size() + " 个");
+            return lists.size() + L.t(" 个列表 · ") + (selSet.isEmpty()
+                    ? L.t("点行勾选，底部批量删除") : L.t("已勾 ") + selSet.size() + L.t(" 个"));
         }
-        return lists.size() + " 个列表";
+        return lists.size() + L.t(" 个列表");
     }
 
     private String backText() {
-        if (page == PAGE_KIDLISTS) return "← 设置";
+        if (page == PAGE_KIDLISTS) return L.t("← 设置");
         if (page == PAGE_KIDPICK) {
-            if (isStorageRoot(current)) return "取消";
-            if (isVolumeRoot(current)) return storageVolumes().size() > 1 ? "⬆ 存储" : "取消";
-            return "⬆ 上级";
+            if (isStorageRoot(current)) return L.t("取消");
+            if (isVolumeRoot(current)) return storageVolumes().size() > 1 ? L.t("⬆ 存储") : L.t("取消");
+            return L.t("⬆ 上级");
         }
         if (page == PAGE_DIR) {
-            if (adding) return "← 返回";
-            if (isStorageRoot(current)) return "← 列表";
-            if (isVolumeRoot(current)) return storageVolumes().size() > 1 ? "⬆ 存储" : "← 列表";
-            return "⬆ 上级";
+            if (adding) return L.t("← 返回");
+            if (isStorageRoot(current)) return L.t("← 列表");
+            if (isVolumeRoot(current)) return storageVolumes().size() > 1 ? L.t("⬆ 存储") : L.t("← 列表");
+            return L.t("⬆ 上级");
         }
-        if (page == PAGE_LIST) return editing ? "" : "← 列表";
+        if (page == PAGE_LIST) return editing ? "" : L.t("← 列表");
         return "";
     }
 
     /** 顶栏按钮：首页「存储 / 说明 / 新建」；目录「存储 / 排序 / 存为列表」；片单「全播 / 编辑 / 排序」；编辑态「撤销 / 全选 / 完成」。 */
     private String[] topActions() {
-        if (page == PAGE_KIDLISTS) return new String[]{"＋ 添加"};
+        if (page == PAGE_KIDLISTS) return new String[]{L.t("＋ 添加")};
         if (page == PAGE_KIDPICK) {
-            if (isStorageRoot(current)) return new String[]{"✓ 选当前文件夹"};
+            if (isStorageRoot(current)) return new String[]{L.t("✓ 选当前文件夹")};
             // 卷根（TF 卡 / 内部存储最顶层）不能直接当片单：按钮不显示，标题栏提示已说明「按 A 进文件夹」
-            if (isVolumeRoot(current)) return new String[]{"存储"};
-            return new String[]{"存储", "✓ 选当前文件夹"};
+            if (isVolumeRoot(current)) return new String[]{L.t("存储")};
+            return new String[]{L.t("存储"), L.t("✓ 选当前文件夹")};
         }
         if (page == PAGE_HOME) {
             // 儿童入口已归位到首页场景层，这里不再重复放按钮（避免「模式散落」）
-            return selMode ? new String[]{"全选", "完成"} : new String[]{"存储", "说明", "☑ 多选", "＋ 新建"};
+            return selMode ? new String[]{L.t("全选"), L.t("完成")} : new String[]{L.t("存储"), L.t("说明"), L.t("☑ 多选"), L.t("＋ 新建")};
         }
         if (page == PAGE_DIR) {
-            if (isStorageRoot(current)) return adding ? new String[]{"✓ 完成"} : new String[0];
-            if (adding) return new String[]{"存储", "✓ 完成"};
+            if (isStorageRoot(current)) return adding ? new String[]{L.t("✓ 完成")} : new String[0];
+            if (adding) return new String[]{L.t("存储"), L.t("✓ 完成")};
             // 卷根只做「往下进文件夹」：不显示「＋存为列表」。
             // v1.93 修复：以前在 TF 卡根 / 内部存储根也能点「＋存为列表」，会建出一张
             // 以卷 UUID（00000000-…-0001）命名、把整张卡视频全塞进去的大杂烩片单。
             if (isVolumeRoot(current)) return new String[]{"⇅"};
-            return new String[]{"存储", "⇅", "＋存为列表"};
+            return new String[]{L.t("存储"), "⇅", L.t("＋存为列表")};
         }
         // 片单：编辑态本身就是多选态（行首 ☐ 勾选，底部批量移除）
         if (selMode || editing) {
             return undoBatches.isEmpty()
-                    ? new String[]{"全选", "完成"}
-                    : new String[]{"↩ 撤销", "全选", "完成"};
+                    ? new String[]{L.t("全选"), L.t("完成")}
+                    : new String[]{L.t("↩ 撤销"), L.t("全选"), L.t("完成")};
         }
         if (page == PAGE_LIST) {
             if (!listQuery.isEmpty()) {
-                return new String[]{"▶ 全播", "▤ 编辑", "搜索", "✕ 清除"};
+                return new String[]{L.t("▶ 全播"), L.t("▤ 编辑"), L.t("搜索"), L.t("✕ 清除")};
             }
             if (!kidMode && curList != null && curList.paths.size() >= 12) {
-                return new String[]{"▶ 全播", "▤ 编辑", "⇅", "搜索"};
+                return new String[]{L.t("▶ 全播"), L.t("▤ 编辑"), "⇅", L.t("搜索")};
             }
         }
-        return new String[]{"▶ 全播", "▤ 编辑", "⇅"};
+        return new String[]{L.t("▶ 全播"), L.t("▤ 编辑"), "⇅"};
     }
 
     private String toolText() {
-        if (page == PAGE_LIST && editing && curList != null) return "＋ 添加视频到列表";
-        if (page == PAGE_HOME && selMode) return "☑ 全选 " + rows.size() + " 个列表";
+        if (page == PAGE_LIST && editing && curList != null) return L.t("＋ 添加视频到列表");
+        if (page == PAGE_HOME && selMode) return L.t("☑ 全选 ") + rows.size() + L.t(" 个列表");
         if (page == PAGE_DIR && adding && addTarget != null) {
             if (isStorageRoot(current)) return null;   // 正在「选存储」这一层，不显示已加入
-            return "✓ 已加入 " + addTarget.paths.size() + " 集 · 点这里回到列表";
+            return L.t("✓ 已加入 ") + addTarget.paths.size() + L.t(" 集 · 点这里回到列表");
         }
         return null;
     }
@@ -2441,8 +2441,8 @@ public class MainActivity extends Activity
     private String toolText2() {
         if (!selMode) return null;
         int n = selSet.size();
-        if (page == PAGE_HOME) return n > 0 ? "🗑 删除这 " + n + " 个列表" : "🗑 删除列表（先勾选）";
-        if (page == PAGE_LIST) return n > 0 ? "🗑 移除这 " + n + " 集" : "🗑 移除（先勾选）";
+        if (page == PAGE_HOME) return n > 0 ? L.t("🗑 删除这 ") + n + L.t(" 个列表") : L.t("🗑 删除列表（先勾选）");
+        if (page == PAGE_LIST) return n > 0 ? L.t("🗑 移除这 ") + n + L.t(" 集") : L.t("🗑 移除（先勾选）");
         return null;
     }
 
@@ -2500,12 +2500,12 @@ public class MainActivity extends Activity
                 closeSearchPad();
                 if (shelf != null) shelf.setFilter(nq);
                 if (nq.isEmpty()) {
-                    toast("已显示全部集");
+                    toast(L.t("已显示全部集"));
                     return;
                 }
                 int n = shelf == null ? 0 : shelf.episodeCount();
-                toast(n > 0 ? "搜索「" + nq + "」：找到 " + n + " 集"
-                        : "没有找到匹配「" + nq + "」的集");
+                toast(n > 0 ? L.t("搜索「") + nq + L.t("」：找到 ") + n + L.t(" 集")
+                        : L.t("没有找到匹配「") + nq + L.t("」的集"));
                 return;
             }
             listQuery = nq;
@@ -2514,21 +2514,21 @@ public class MainActivity extends Activity
             renderBottom(0);
             if (!listQuery.isEmpty()) {
                 int n = (curList == null) ? 0 : matchedListCount(listQuery);
-                toast(n > 0 ? "搜索「" + listQuery + "」：找到 " + n + " 集"
-                        : "没有找到匹配「" + listQuery + "」的集");
+                toast(n > 0 ? L.t("搜索「") + listQuery + L.t("」：找到 ") + n + L.t(" 集")
+                        : L.t("没有找到匹配「") + listQuery + L.t("」的集"));
             }
         }
 
         public void onCancel() {
             closeSearchPad();
-            toast("已取消搜索");
+            toast(L.t("已取消搜索"));
         }
     };
 
     private void openListSearch() {
         if (page != PAGE_LIST || curList == null || editing || selMode) return;
         if (BottomActivity.instance == null) {
-            toast("下屏还没起来，稍等一下再试");
+            toast(L.t("下屏还没起来，稍等一下再试"));
             return;
         }
         searchOpen = true;
@@ -2547,7 +2547,7 @@ public class MainActivity extends Activity
     private void openShelfSearch() {
         if (page != PAGE_HOME || shelf == null || kidMode || shelf.selMode()) return;
         if (BottomActivity.instance == null) {
-            toast("下屏还没起来，稍等一下再试");
+            toast(L.t("下屏还没起来，稍等一下再试"));
             return;
         }
         searchOpen = true;
@@ -2570,7 +2570,7 @@ public class MainActivity extends Activity
         shelfQuery = "";
         if (shelf != null) shelf.setFilter("");
         if (say && had) {
-            toast("已清除搜索");
+            toast(L.t("已清除搜索"));
             updateIdle();
         }
     }
@@ -2588,13 +2588,13 @@ public class MainActivity extends Activity
             for (FolderPlaylists.Item it : KidMode.folders(this)) {
                 int n = FolderPlaylists.count(new File(it.path));
                 ListScreen.Row r = new ListScreen.Row("📁", it.name,
-                        n + " 部视频 · 跟着文件夹自动更新", it.path);
-                r.actions = new String[]{"改名", "✕"};
+                        n + L.t(" 部视频 · 跟着文件夹自动更新"), it.path);
+                r.actions = new String[]{L.t("改名"), "✕"};
                 rows.add(r);
             }
             if (rows.isEmpty()) {
-                ListScreen.Row r = new ListScreen.Row("", "还没有儿童片单",
-                        "点右上「＋ 添加」选一个文件夹（内部存储或 TF 卡都行）", null);
+                ListScreen.Row r = new ListScreen.Row("", L.t("还没有儿童片单"),
+                        L.t("点右上「＋ 添加」选一个文件夹（内部存储或 TF 卡都行）"), null);
                 r.dim = true;
                 rows.add(r);
             }
@@ -2618,13 +2618,13 @@ public class MainActivity extends Activity
                 for (File f : dirs) {
                     int n = countVideos(f, 1);
                     ListScreen.Row r = new ListScreen.Row("📁", f.getName(),
-                            n > 0 ? n + " 个视频 ›" : "文件夹 ›", f);
+                            n > 0 ? n + L.t(" 个视频 ›") : L.t("文件夹 ›"), f);
                     r.dir = true;
                     rows.add(r);
                 }
                 if (dirs.isEmpty()) {
-                    ListScreen.Row r = new ListScreen.Row("", "这里没有子文件夹",
-                            "点右上「✓ 选当前文件夹」就用现在所在的文件夹", null);
+                    ListScreen.Row r = new ListScreen.Row("", L.t("这里没有子文件夹"),
+                            L.t("点右上「✓ 选当前文件夹」就用现在所在的文件夹"), null);
                     r.dim = true;
                     rows.add(r);
                 }
@@ -2633,7 +2633,7 @@ public class MainActivity extends Activity
             // 首页只列普通模式的片单（儿童模式走独立动画墙，不经过这里）
             for (int i = 0; i < lists.size(); i++) {
                 Library.Item it = lists.get(i);
-                ListScreen.Row r = new ListScreen.Row("🎞", it.name, it.paths.size() + " 集", Integer.valueOf(i));
+                ListScreen.Row r = new ListScreen.Row("🎞", it.name, it.paths.size() + L.t(" 集"), Integer.valueOf(i));
                 r.dir = true;
                 r.card = true;
                 r.actions = selMode ? null : new String[]{"⋯"};
@@ -2641,8 +2641,8 @@ public class MainActivity extends Activity
                 rows.add(r);
             }
             if (lists.isEmpty()) {
-                ListScreen.Row r = new ListScreen.Row("", "还没有列表",
-                        "右上角「＋ 新建」可以建一个", null);
+                ListScreen.Row r = new ListScreen.Row("", L.t("还没有列表"),
+                        L.t("右上角「＋ 新建」可以建一个"), null);
                 r.dim = true;
                 r.card = true;
                 rows.add(r);
@@ -2655,20 +2655,20 @@ public class MainActivity extends Activity
                     if (f.isDirectory()) {
                         int n = countVideos(f, 1);
                         ListScreen.Row r = new ListScreen.Row("📁", f.getName(),
-                                n > 0 ? n + " 个视频 ›" : "文件夹 ›", f);
+                                n > 0 ? n + L.t(" 个视频 ›") : L.t("文件夹 ›"), f);
                         r.dir = true;
                         rows.add(r);
                     } else {
                         boolean in = adding && addTarget != null
                                 && addTarget.paths.contains(f.getAbsolutePath());
                         ListScreen.Row r = new ListScreen.Row("🎬", f.getName(),
-                                in ? "✓ 已加入" : mb(f.length()), f);
-                        if (!kidMode && !adding && !selMode) r.actions = new String[]{"收"};
+                                in ? L.t("✓ 已加入") : mb(f.length()), f);
+                        if (!kidMode && !adding && !selMode) r.actions = new String[]{L.t("收")};
                         rows.add(r);
                     }
                 }
                 if (entries.isEmpty()) {
-                    ListScreen.Row r = new ListScreen.Row("", "这里没有视频或文件夹", "", null);
+                    ListScreen.Row r = new ListScreen.Row("", L.t("这里没有视频或文件夹"), "", null);
                     r.dim = true;
                     rows.add(r);
                 }
@@ -2681,22 +2681,22 @@ public class MainActivity extends Activity
                     File f = new File(p);
                     String name = f.getName();
                     if (!q.isEmpty() && !searchMatch(name, q)) continue;
-                    String sub = f.canRead() ? mb(f.length()) : "已移动或删除";
+                    String sub = f.canRead() ? mb(f.length()) : L.t("已移动或删除");
                     ListScreen.Row r = new ListScreen.Row("🎬", name, sub, p);
                     if (!f.canRead()) r.dim = true;
                     r.checked = selMode && selSet.contains(i);
                     if (editing) r.actions = new String[]{"↑", "↓", "✕"};
-                    else if (!kidMode && !selMode) r.actions = new String[]{"收"};
+                    else if (!kidMode && !selMode) r.actions = new String[]{L.t("收")};
                     rows.add(r);
                 }
                 if (curList.paths.isEmpty()) {
-                    ListScreen.Row r = new ListScreen.Row("", "这个列表是空的",
-                            editing ? "下面点「＋ 添加视频到列表」" : "点「▤ 编辑」→ 添加视频", null);
+                    ListScreen.Row r = new ListScreen.Row("", L.t("这个列表是空的"),
+                            editing ? L.t("下面点「＋ 添加视频到列表」") : L.t("点「▤ 编辑」→ 添加视频"), null);
                     r.dim = true;
                     rows.add(r);
                 } else if (rows.isEmpty()) {
-                    ListScreen.Row r = new ListScreen.Row("", "没有匹配「" + listQuery + "」的集",
-                            "按顶栏「搜索」改关键词，或点「✕ 清除」显示全部", null);
+                    ListScreen.Row r = new ListScreen.Row("", L.t("没有匹配「") + listQuery + L.t("」的集"),
+                            L.t("按顶栏「搜索」改关键词，或点「✕ 清除」显示全部"), null);
                     r.dim = true;
                     rows.add(r);
                 }
@@ -2711,15 +2711,15 @@ public class MainActivity extends Activity
         // 儿童休息 / 时间锁：上屏切到对应画面（即使刚才在放片，也盖掉视频画面）
         if (kidMode && kidResting) {
             stageView.setVideoActive(false);
-            stageView.setKidBlock(true, "该休息一下啦", "让眼睛看看远处、眨眨眼\n休息结束请家长输入密码", 0);
+            stageView.setKidBlock(true, L.t("该休息一下啦"), L.t("让眼睛看看远处、眨眨眼\n休息结束请家长输入密码"), 0);
             return;
         }
         if (kidMode && kidLockReason != 0) {
             stageView.setVideoActive(false);
             if (kidLockReason == 1) {
-                stageView.setKidBlock(false, "今天的时间用完啦", "明天再来吧\n请家长输入密码（或明天再来看）", 1);
+                stageView.setKidBlock(false, L.t("今天的时间用完啦"), L.t("明天再来吧\n请家长输入密码（或明天再来看）"), 1);
             } else {
-                stageView.setKidBlock(false, "现在不是看片时间", "到了可看时段再来看吧 · 可看 " + KidMode.windowLabel(this), 2);
+                stageView.setKidBlock(false, L.t("现在不是看片时间"), L.t("到了可看时段再来看吧 · 可看 ") + KidMode.windowLabel(this), 2);
             }
             return;
         }
@@ -2731,26 +2731,26 @@ public class MainActivity extends Activity
         stageView.setVideoActive(false);
 
         if (page == PAGE_SCENE) {
-            stageView.setIdle(kidMode ? "儿童模式 · 选片看片" : "选一个场景开始",
-                    kidMode ? "←→↑↓ 选卡 · A 确认\nB 返回" : "←→↑↓ 选场景 · A 进入\n右上角「退出软件」");
+            stageView.setIdle(kidMode ? L.t("儿童模式 · 选片看片") : L.t("选一个场景开始"),
+                    kidMode ? L.t("←→↑↓ 选卡 · A 确认\nB 返回") : L.t("←→↑↓ 选场景 · A 进入\n右上角「退出软件」"));
             return;
         }
         if (page == PAGE_HOME || page == PAGE_KID) {
             ShelfView.FocusInfo fi = shelf == null ? null : shelf.focusedInfo();
             if (fi != null) {
-                String meta = fi.dur.isEmpty() ? "" : "时长 " + fi.dur;
-                String hint = kidMode ? "A 播放 · B 返回 · 在下方继续挑选"
+                String meta = fi.dur.isEmpty() ? "" : L.t("时长 ") + fi.dur;
+                String hint = kidMode ? L.t("A 播放 · B 返回 · 在下方继续挑选")
                         : (shelf != null && shelf.selMode()
-                                ? "多选片单 · A 勾选/取消 · X 全选 · Y 删除选中 · B 完成"
-                                : "A 播放 · X 片单菜单（可删除） · Y 搜索 · B 返回");
+                                ? L.t("多选片单 · A 勾选/取消 · X 全选 · Y 删除选中 · B 完成")
+                                : L.t("A 播放 · X 片单菜单（可删除） · Y 搜索 · B 返回"));
                 stageView.setBrowse(fi.cover, fi.title,
                         (fi.index + 1) + " / " + fi.total + (fi.dur.isEmpty() ? "" : " · " + fi.dur),
-                        meta, fi.playlist, fi.index, fi.total, shelf.comingTitles(3), hint, "静帧预览");
+                        meta, fi.playlist, fi.index, fi.total, shelf.comingTitles(3), hint, L.t("静帧预览"));
                 return;
             }
             int n = shelf == null ? 0 : shelf.playlistCount();
-            stageView.setIdle((kidMode ? "儿童片单 · " : "我的列表 · ") + n + " 张片单",
-                    kidMode ? "在下方屏幕选一部动画 · A 播放" : "在下方屏幕选片单和封面 · A 播放");
+            stageView.setIdle((kidMode ? L.t("儿童片单 · ") : L.t("我的列表 · ")) + n + L.t(" 张片单"),
+                    kidMode ? L.t("在下方屏幕选一部动画 · A 播放") : L.t("在下方屏幕选片单和封面 · A 播放"));
             return;
         }
         if (page == PAGE_LIST && selectedPos >= 0 && selectedPos < rows.size()) {
@@ -2760,23 +2760,23 @@ public class MainActivity extends Activity
                 for (int i = selectedPos + 1; i < rows.size() && next.size() < 3; i++) {
                     next.add(rows.get(i).label);
                 }
-                String pl = editing ? "编辑 · " + headerTitle() : headerTitle();
+                String pl = editing ? L.t("编辑 · ") + headerTitle() : headerTitle();
                 // v1.94：把「删单集 / 多选删」的按键写清楚，别让用户摸黑
                 String phint;
                 if (editing) {
                     phint = selSet.isEmpty()
-                            ? "A 勾选 · X 移除这集 · 底栏「🗑」批量移除 · B 完成"
-                            : "已勾 " + selSet.size() + " 集 · X 或底栏「🗑」移除 · A 取消勾选";
+                            ? L.t("A 勾选 · X 移除这集 · 底栏「🗑」批量移除 · B 完成")
+                            : L.t("已勾 ") + selSet.size() + L.t(" 集 · X 或底栏「🗑」移除 · A 取消勾选");
                 } else {
-                    phint = "A 播放 · Y 编辑（删单集 / 多选删） · B 返回";
+                    phint = L.t("A 播放 · Y 编辑（删单集 / 多选删） · B 返回");
                 }
                 stageView.setBrowse(null, row.label == null ? "" : row.label,
                         (selectedPos + 1) + " / " + rows.size() + (row.sub == null ? "" : " · " + row.sub),
                         "", pl, selectedPos, rows.size(), next,
-                        phint, "预览");
+                        phint, L.t("预览"));
                 return;
             }
-            stageView.setIdle(headerTitle(), headerSub() + "\n在下方屏幕选一集");
+            stageView.setIdle(headerTitle(), headerSub() + L.t("\n在下方屏幕选一集"));
             return;
         }
         if (page == PAGE_DIR && selectedPos >= 0 && selectedPos < rows.size()) {
@@ -2790,18 +2790,18 @@ public class MainActivity extends Activity
                 stageView.setBrowse(null, row.label == null ? "" : row.label,
                         (selectedPos + 1) + " / " + rows.size() + (row.sub == null ? "" : " · " + row.sub),
                         "", headerTitle(), selectedPos, rows.size(), next,
-                        (adding ? "A 加入片单" : "A 播放") + " · ↑↓ 在下方挑选 · B 返回", "预览");
+                        (adding ? L.t("A 加入片单") : L.t("A 播放")) + L.t(" · ↑↓ 在下方挑选 · B 返回"), L.t("预览"));
                 return;
             }
         }
         String title = headerTitle();
         String sub2 = headerSub();
-        String hint = "B 返回 · 在下方屏幕挑选";
-        if (page == PAGE_KIDPICK) hint = "A 进入文件夹 · X 选当前文件夹 · B 返回";
-        else if (page == PAGE_KIDLISTS) hint = "A 确认 · X 改名 · 右上「＋ 添加」";
+        String hint = L.t("B 返回 · 在下方屏幕挑选");
+        if (page == PAGE_KIDPICK) hint = L.t("A 进入文件夹 · X 选当前文件夹 · B 返回");
+        else if (page == PAGE_KIDLISTS) hint = L.t("A 确认 · X 改名 · 右上「＋ 添加」");
         else if (page == PAGE_DIR) hint = isRoot(current)
-                ? "A 进入文件夹 · B 返回"
-                : "A 进入/播放 · X 收进儿童文件夹 · B 返回";
+                ? L.t("A 进入文件夹 · B 返回")
+                : L.t("A 进入/播放 · X 收进儿童文件夹 · B 返回");
         stageView.setIdle(title + (sub2.isEmpty() ? "" : " · " + sub2), hint);
     }
 
@@ -2822,7 +2822,7 @@ public class MainActivity extends Activity
             closeKidPin();
             switch (p) {
                 case 3:
-                    toast("已取消退出 · 仍在儿童模式");
+                    toast(L.t("已取消退出 · 仍在儿童模式"));
                     break;
                 case 1:
                 case 2:
@@ -2830,16 +2830,16 @@ public class MainActivity extends Activity
                         kidPinAfter = null;
                         kidSetupDir = null;
                         goScene();
-                        toast("已取消儿童守护设置");
+                        toast(L.t("已取消儿童守护设置"));
                     } else {
-                        toast("已取消修改密码");
+                        toast(L.t("已取消修改密码"));
                     }
                     break;
                 case 5:
-                    toast("已取消打开家长设置");
+                    toast(L.t("已取消打开家长设置"));
                     break;
                 case 7:
-                    toast("已取消解锁");
+                    toast(L.t("已取消解锁"));
                     break;
             }
         }
@@ -2864,11 +2864,11 @@ public class MainActivity extends Activity
         public void onChoose(int which) {
             if (which == 0) {
                 KidMode.grantTempPass(MainActivity.this, 10 * 60 * 1000L);
-                toast("再给 10 分钟 · 到时会再次锁住");
+                toast(L.t("再给 10 分钟 · 到时会再次锁住"));
                 unlockKid();
             } else if (which == 1) {
                 KidMode.setTodayFree(MainActivity.this, true);
-                toast("今天已解除限制");
+                toast(L.t("今天已解除限制"));
                 unlockKid();
             } else {
                 int r = KidMode.lockReason(MainActivity.this);
@@ -2939,13 +2939,13 @@ public class MainActivity extends Activity
         public void onResumeWatch() {
             WatchProgress.Entry e = WatchProgress.latest(MainActivity.this);
             if (e == null) {
-                toast("还没有观看记录");
+                toast(L.t("还没有观看记录"));
                 return;
             }
             if (kidMode) {
                 evaluateKidLock();
                 if (kidLockReason != 0) {
-                    toast("现在不能看 · 请家长解锁");
+                    toast(L.t("现在不能看 · 请家长解锁"));
                     return;
                 }
             }
@@ -2978,20 +2978,20 @@ public class MainActivity extends Activity
         if (purpose == 1) kidPinFirst = null;
         if (BottomActivity.instance == null) {
             BottomActivity.ensureRunning(this);
-            toast("下屏还没起来，稍等一下再试");
+            toast(L.t("下屏还没起来，稍等一下再试"));
             return;
         }
         KidPinView v = BottomActivity.instance.showKidPin(kidPinListener);
         if (v == null) return;
         kidPinOpen = true;
         switch (purpose) {
-            case 1: v.setText("设置家长密码", "由你自己设 4 位数字，记牢 · 退出和改设置都要它"); break;
-            case 2: v.setText("再输一次密码", "确认刚才自己设的 4 位数字"); break;
-            case 3: v.setText("退出儿童模式", "输入你自己设置的 4 位家长密码"); break;
-            case 4: v.setText("休息结束 · 家长解锁", "输入 4 位家长密码继续看"); break;
-            case 5: v.setText("家长设置", "输入 4 位家长密码"); break;
-            case 7: v.setText("家长解锁", "输入 4 位家长密码，给这次看片放行"); break;
-            default: v.setText("家长密码", "输入 4 位家长密码"); break;
+            case 1: v.setText(L.t("设置家长密码"), L.t("由你自己设 4 位数字，记牢 · 退出和改设置都要它")); break;
+            case 2: v.setText(L.t("再输一次密码"), L.t("确认刚才自己设的 4 位数字")); break;
+            case 3: v.setText(L.t("退出儿童模式"), L.t("输入你自己设置的 4 位家长密码")); break;
+            case 4: v.setText(L.t("休息结束 · 家长解锁"), L.t("输入 4 位家长密码继续看")); break;
+            case 5: v.setText(L.t("家长设置"), L.t("输入 4 位家长密码")); break;
+            case 7: v.setText(L.t("家长解锁"), L.t("输入 4 位家长密码，给这次看片放行")); break;
+            default: v.setText(L.t("家长密码"), L.t("输入 4 位家长密码")); break;
         }
         android.util.Log.i("DualPlayer", "kid pin open purpose=" + purpose);
     }
@@ -3007,7 +3007,7 @@ public class MainActivity extends Activity
         KidPinView pv = kidPinViewRef();
         if (pv != null) {
             pv.rewind();
-            pv.showError("密码不对，请重新输入");
+            pv.showError(L.t("密码不对，请重新输入"));
         }
     }
 
@@ -3024,7 +3024,7 @@ public class MainActivity extends Activity
                     closeKidPin();
                     openKidPin(1);
                     KidPinView pv2 = kidPinViewRef();
-                    if (pv2 != null) pv2.showError("两次输入不一样，请重新设置");
+                    if (pv2 != null) pv2.showError(L.t("两次输入不一样，请重新设置"));
                     return;
                 }
                 {
@@ -3034,7 +3034,7 @@ public class MainActivity extends Activity
                     if ("setup_enter".equals(after)) {
                         // v1.77：密码一致 → 先定时间计划（第 3 步），点「开始儿童模式」才落盘进入
                         if (kidSetupDir == null || kidSetupDir.isEmpty()) {
-                            toast("还没选儿童文件夹");
+                            toast(L.t("还没选儿童文件夹"));
                             startKidSetup();
                             return;
                         }
@@ -3042,7 +3042,7 @@ public class MainActivity extends Activity
                         openKidSetupPlan();
                     } else {
                         KidMode.setPin(this, pin);
-                        toast("家长密码已改好");
+                        toast(L.t("家长密码已改好"));
                         if (kidSettingsOpen) updateKidSettingsView();
                     }
                 }
@@ -3064,7 +3064,7 @@ public class MainActivity extends Activity
                 try { if (restPausedB && second != null) second.toggle(); } catch (Throwable t) { }
                 restPausedA = restPausedB = false;
                 evaluateKidLock();     // 休息解锁后如果正好到点/出时段，直接上时间锁
-                toast("可以继续看了（计时已重置）");
+                toast(L.t("可以继续看了（计时已重置）"));
                 break;
             case 5:
                 if (!KidMode.check(this, pin)) { kidPinWrong(); return; }
@@ -3096,13 +3096,13 @@ public class MainActivity extends Activity
         kidSetupDir = null;
         kidPinAfter = null;
         kidPickAfter = "setup";
-        toast("先选一个文件夹当作儿童动画片源");
+        toast(L.t("先选一个文件夹当作儿童动画片源"));
         startKidFolderPick(KidMode.dir(this));
     }
 
     private void enterKidMode() {
         if (!KidMode.configured(this)) {
-            toast("先把儿童片单和家长密码设好");
+            toast(L.t("先把儿童片单和家长密码设好"));
             startKidSetup();
             return;
         }
@@ -3112,7 +3112,7 @@ public class MainActivity extends Activity
             if (new File(it.path).isDirectory()) { anyDir = true; break; }
         }
         if (!anyDir) {
-            toast("儿童片单的文件夹都找不到了，请重新选择");
+            toast(L.t("儿童片单的文件夹都找不到了，请重新选择"));
             startKidSetup();
             return;
         }
@@ -3129,7 +3129,7 @@ public class MainActivity extends Activity
         shelfIndex = 0;
         goKidHome();
         evaluateKidLock();      // 一进来就已经超时/不在时段 → 直接上锁
-        toast("儿童守护已开启 · 顶部常显时间计划，R2 可改");
+        toast(L.t("儿童守护已开启 · 顶部常显时间计划，R2 可改"));
         android.util.Log.i("DualPlayer", "kid mode ON playlists=" + fs.size());
     }
 
@@ -3152,7 +3152,7 @@ public class MainActivity extends Activity
         try { if (kidLockPausedB && second != null) second.toggle(); } catch (Throwable t) { }
         kidLockPausedA = kidLockPausedB = false;
         goScene();
-        toast("已退出儿童模式");
+        toast(L.t("已退出儿童模式"));
         android.util.Log.i("DualPlayer", "kid mode OFF");
     }
 
@@ -3308,7 +3308,7 @@ public class MainActivity extends Activity
         if (!shelfAutoPlay) return;
         shelfAutoPlay = false;
         if (shelfEpisodes.isEmpty()) {
-            toast("这张片单里还没有视频");
+            toast(L.t("这张片单里还没有视频"));
             return;
         }
         shelfPlay(shelfIndex, 0);
@@ -3320,7 +3320,7 @@ public class MainActivity extends Activity
         if (kidMode) {
             evaluateKidLock();
             if (kidLockReason != 0) {
-                toast("现在不能看 · 请家长解锁");
+                toast(L.t("现在不能看 · 请家长解锁"));
                 return;
             }
         }
@@ -3345,7 +3345,7 @@ public class MainActivity extends Activity
         }
         if (target == null) {
             if (!wantFile.canRead()) {
-                toast("这部视频读不到了，检查存储卡或文件夹");
+                toast(L.t("这部视频读不到了，检查存储卡或文件夹"));
                 return;
             }
             target = wantFile;
@@ -3358,17 +3358,17 @@ public class MainActivity extends Activity
     /** 普通模式顶栏按钮：存储 / ☑ 多选 / 🔍 搜索 / 说明 / ＋ 新建；多选态：全选 / 完成。 */
     private void shelfTopAction(String label) {
         if (label == null) return;
-        if ("存储".equals(label)) openStorageRoot();
-        else if ("☑ 多选".equals(label)) enterShelfSel();
-        else if ("🔍 搜索".equals(label) || "搜索".equals(label)) openShelfSearch();
-        else if ("说明".equals(label)) openHelp();
-        else if ("＋ 新建".equals(label)) newListMenu();
-        else if ("全选".equals(label)) {
+        if (L.t("存储").equals(label)) openStorageRoot();
+        else if (L.t("☑ 多选").equals(label)) enterShelfSel();
+        else if (L.t("🔍 搜索").equals(label) || L.t("搜索").equals(label)) openShelfSearch();
+        else if (L.t("说明").equals(label)) openHelp();
+        else if (L.t("＋ 新建").equals(label)) newListMenu();
+        else if (L.t("全选").equals(label)) {
             if (shelf != null) {
                 shelf.selectAllToggle();
                 updateIdle();
             }
-        } else if ("完成".equals(label)) exitShelfSel();
+        } else if (L.t("完成").equals(label)) exitShelfSel();
     }
 
     /** 片单匣进入多选态（普通模式）：左侧片单匣每行带勾选框；A 勾选 / X 全选 / Y 删除 / B 完成。 */
@@ -3376,7 +3376,7 @@ public class MainActivity extends Activity
         if (kidMode || shelf == null) return;
         shelf.setSelMode(true);
         updateIdle();
-        toast("多选片单 · A 勾选/取消 · X 全选 · Y 删除选中 · B 完成");
+        toast(L.t("多选片单 · A 勾选/取消 · X 全选 · Y 删除选中 · B 完成"));
         android.util.Log.i("DualPlayer", "shelf sel mode ON");
     }
 
@@ -3392,7 +3392,7 @@ public class MainActivity extends Activity
         List<ShelfView.Playlist> ps = shelf.playlists();
         List<Integer> idxs = shelf.selectedIndices();
         if (idxs.isEmpty()) {
-            toast("先用 A 勾选要删的片单");
+            toast(L.t("先用 A 勾选要删的片单"));
             return;
         }
         final List<Library.Item> delManual = new ArrayList<Library.Item>();
@@ -3410,8 +3410,8 @@ public class MainActivity extends Activity
         final int total = delManual.size() + delFolders.size();
         if (total <= 0) return;
         // v1.94：改用下屏选择菜单（↑↓ 选择 · A 确认 · B 取消），触摸也能点
-        showChoiceDialog("删除选中的 " + total + " 张片单？",
-                new String[]{"🗑 只删这 " + total + " 张片单（不动视频文件）", "取消"},
+        showChoiceDialog(L.t("删除选中的 ") + total + L.t(" 张片单？"),
+                new String[]{L.t("🗑 只删这 ") + total + L.t(" 张片单（不动视频文件）"), L.t("取消")},
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which != 0) return;
@@ -3425,7 +3425,7 @@ public class MainActivity extends Activity
                         shelfIndex = 0;
                         refreshShelf(true);
                         updateIdle();
-                        toast("已删除 " + total + " 张片单");
+                        toast(L.t("已删除 ") + total + L.t(" 张片单"));
                         android.util.Log.i("DualPlayer", "shelf delete selected: manual=" + delManual.size()
                                 + " folder=" + delFolders.size());
                     }
@@ -3543,8 +3543,8 @@ public class MainActivity extends Activity
         final ShelfView.Playlist p = ps.get(idx);
         if (p.kind == 1) {
             final int ref = p.ref;
-            showChoiceDialog("片单「" + p.name + "」",
-                    new String[]{"▶ 播放全部", "▤ 编辑这个列表（增删 / 排序）", "✎ 重命名", "🗑 删除列表"},
+            showChoiceDialog(L.t("片单「") + p.name + "」",
+                    new String[]{L.t("▶ 播放全部"), L.t("▤ 编辑这个列表（增删 / 排序）"), L.t("✎ 重命名"), L.t("🗑 删除列表")},
                     new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int which) {
                             if (which == 0) {
@@ -3562,8 +3562,8 @@ public class MainActivity extends Activity
                         }
                     });
         } else {
-            showChoiceDialog("文件夹片单「" + p.name + "」",
-                    new String[]{"▶ 播放全部", "📁 在文件夹里浏览", "✎ 重命名片单", "✕ 移除这个文件夹片单"},
+            showChoiceDialog(L.t("文件夹片单「") + p.name + "」",
+                    new String[]{L.t("▶ 播放全部"), L.t("📁 在文件夹里浏览"), L.t("✎ 重命名片单"), L.t("✕ 移除这个文件夹片单")},
                     new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int which) {
                             if (which == 0) {
@@ -3589,10 +3589,10 @@ public class MainActivity extends Activity
         et.setText(it.name);
         et.setSelection(it.name.length());
         AlertDialog dlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("重命名列表")
+                .setTitle(L.t("重命名列表"))
                 .setView(et)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", new DialogInterface.OnClickListener() {
+                .setNegativeButton(L.t("取消"), null)
+                .setPositiveButton(L.t("确定"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         String n = et.getText().toString().trim();
                         if (n.length() == 0) return;
@@ -3615,10 +3615,10 @@ public class MainActivity extends Activity
         et.setText(cur);
         et.setSelection(cur.length());
         AlertDialog dlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("重命名文件夹片单")
+                .setTitle(L.t("重命名文件夹片单"))
                 .setView(et)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", new DialogInterface.OnClickListener() {
+                .setNegativeButton(L.t("取消"), null)
+                .setPositiveButton(L.t("确定"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         FolderPlaylists.rename(MainActivity.this, path, et.getText().toString());
                         shelfBuiltSig = "___";
@@ -3632,15 +3632,15 @@ public class MainActivity extends Activity
 
     private void shelfRemoveFolder(final ShelfView.Playlist p) {
         // v1.94：统一走下屏选择菜单（↑↓ 选择 · A 确认 · B 取消）
-        showChoiceDialog("移除文件夹片单「" + p.name + "」？",
-                new String[]{"✕ 移除这张片单（不动文件夹和视频）", "取消"},
+        showChoiceDialog(L.t("移除文件夹片单「") + p.name + "」？",
+                new String[]{L.t("✕ 移除这张片单（不动文件夹和视频）"), L.t("取消")},
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which != 0) return;
                         FolderPlaylists.remove(MainActivity.this, p.path);
                         shelfBuiltSig = "___";
                         refreshShelf(false);
-                        toast("已移除文件夹片单「" + p.name + "」");
+                        toast(L.t("已移除文件夹片单「") + p.name + "」");
                         android.util.Log.i("DualPlayer", "remove folder playlist " + p.path);
                     }
                 });
@@ -3683,10 +3683,10 @@ public class MainActivity extends Activity
         et.setText(cur == null ? "" : cur);
         et.setSelection(et.getText().length());
         AlertDialog dlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("重命名儿童片单")
+                .setTitle(L.t("重命名儿童片单"))
                 .setView(et)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", new DialogInterface.OnClickListener() {
+                .setNegativeButton(L.t("取消"), null)
+                .setPositiveButton(L.t("确定"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         String n = et.getText().toString().trim();
                         if (n.length() == 0) return;
@@ -3702,7 +3702,7 @@ public class MainActivity extends Activity
 
     private void kidRemoveFolderDialog(final String path, final String name) {
         if (KidMode.folders(this).size() <= 1) {
-            Toast.makeText(dlgCtx(), "至少保留一个儿童片单；要换文件夹请先「＋ 添加」新的再移除这个",
+            Toast.makeText(dlgCtx(), L.t("至少保留一个儿童片单；要换文件夹请先「＋ 添加」新的再移除这个"),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -3716,10 +3716,10 @@ public class MainActivity extends Activity
             }
         };
         AlertDialog dlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("移除儿童片单「" + name + "」？")
-                .setMessage("只从儿童模式里移除，文件夹和视频都不删。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("移除", new DialogInterface.OnClickListener() {
+                .setTitle(L.t("移除儿童片单「") + name + "」？")
+                .setMessage(L.t("只从儿童模式里移除，文件夹和视频都不删。"))
+                .setNegativeButton(L.t("取消"), null)
+                .setPositiveButton(L.t("移除"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         ok.run();
                     }
@@ -3731,20 +3731,20 @@ public class MainActivity extends Activity
 
     /** 右上角胶囊：今日还能看多久。 */
     private String kidLimitChip() {
-        if (KidMode.todayFree(this)) return "今日不限时 · 已解除";
+        if (KidMode.todayFree(this)) return L.t("今日不限时 · 已解除");
         long pass = KidMode.tempPassUntil(this);
         long now = System.currentTimeMillis();
         if (pass > now) {
             int pm = (int) ((pass - now + 59999) / 60000);
             if (pm < 1) pm = 1;
-            return "临时放行 · 还剩 " + pm + " 分钟";
+            return L.t("临时放行 · 还剩 ") + pm + L.t(" 分钟");
         }
         int daily = KidMode.dailyMin(this);
-        if (daily <= 0) return "今日不限时";
+        if (daily <= 0) return L.t("今日不限时");
         int rem = KidMode.dailyRemainingSec(this);
-        if (rem <= 0) return "今日时间已用完";
+        if (rem <= 0) return L.t("今日时间已用完");
         int m = (rem + 59) / 60;
-        return "今日还可看 " + m + " 分钟";
+        return L.t("今日还可看 ") + m + L.t(" 分钟");
     }
 
     /* ---------------- 时间锁（每日时长 / 可看时段） ---------------- */
@@ -3782,11 +3782,11 @@ public class MainActivity extends Activity
         if (r == 1) {
             int daily = KidMode.dailyMin(this);
             int used = KidMode.usedTodaySec(this);
-            v.setLock(1, "今天看够啦", "明天再来吧，眼睛也要休息一下",
-                    "每日限时 " + daily + " 分钟 · 今天已看 " + (used / 60) + " 分钟");
+            v.setLock(1, L.t("今天看够啦"), L.t("明天再来吧，眼睛也要休息一下"),
+                    L.t("每日限时 ") + daily + L.t(" 分钟 · 今天已看 ") + (used / 60) + L.t(" 分钟"));
         } else {
-            v.setLock(2, "现在不是看片时间", "到了可看时段再来看吧",
-                    "可看时段 " + KidMode.windowLabel(this));
+            v.setLock(2, L.t("现在不是看片时间"), L.t("到了可看时段再来看吧"),
+                    L.t("可看时段 ") + KidMode.windowLabel(this));
         }
         android.util.Log.i("DualPlayer", "kid lock shown reason=" + r);
     }
@@ -3848,7 +3848,7 @@ public class MainActivity extends Activity
     private void openKidSettings() {
         if (!KidMode.configured(this)) return;
         if (BottomActivity.instance == null) {
-            toast("下屏还没起来，稍等一下再试");
+            toast(L.t("下屏还没起来，稍等一下再试"));
             return;
         }
         kidSetupPlan = false;
@@ -3897,39 +3897,39 @@ public class MainActivity extends Activity
         List<FolderPlaylists.Item> kfs = KidMode.folders(this);
         String kfSub;
         if (kfs.isEmpty()) {
-            kfSub = "（还没有设置儿童片单）";
+            kfSub = L.t("（还没有设置儿童片单）");
         } else if (kfs.size() == 1) {
             kfSub = kfs.get(0).name + " · " + kfs.get(0).path;
         } else {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < kfs.size(); i++) {
-                if (i > 0) sb.append("、");
+                if (i > 0) sb.append(L.t("、"));
                 sb.append(kfs.get(i).name);
             }
-            kfSub = kfs.size() + " 个文件夹片单：" + sb;
+            kfSub = kfs.size() + L.t(" 个文件夹片单：") + sb;
         }
-        out.add(new KidSettingsView.Item("儿童片单（动画文件夹）", kfSub, "管理 ›", false));
+        out.add(new KidSettingsView.Item(L.t("儿童片单（动画文件夹）"), kfSub, L.t("管理 ›"), false));
 
         int daily = KidMode.dailyMin(this);
         int usedMin = KidMode.usedTodaySec(this) / 60;
         String dsub;
-        if (KidMode.todayFree(this)) dsub = "今日已由家长解除限制（今天看过 " + usedMin + " 分钟）";
-        else if (daily > 0) dsub = "今日已看 " + usedMin + " / " + daily + " 分钟";
-        else dsub = "今日已看 " + usedMin + " 分钟 · 不设上限";
-        out.add(new KidSettingsView.Item("每日观看时长", dsub,
-                daily <= 0 ? "不限" : daily + " 分钟", true));
+        if (KidMode.todayFree(this)) dsub = L.t("今日已由家长解除限制（今天看过 ") + usedMin + L.t(" 分钟）");
+        else if (daily > 0) dsub = L.t("今日已看 ") + usedMin + " / " + daily + L.t(" 分钟");
+        else dsub = L.t("今日已看 ") + usedMin + L.t(" 分钟 · 不设上限");
+        out.add(new KidSettingsView.Item(L.t("每日观看时长"), dsub,
+                daily <= 0 ? L.t("不限") : daily + L.t(" 分钟"), true));
 
         int ws = KidMode.winStart(this), we = KidMode.winEnd(this);
         String wl = KidMode.windowLabel(this);
-        out.add(new KidSettingsView.Item("可看时段 · 开始", wl.isEmpty() ? "不限时段（任何时间都能看）"
-                        : "时段外暂停并上锁，需家长密码 · 当前 " + wl,
+        out.add(new KidSettingsView.Item(L.t("可看时段 · 开始"), wl.isEmpty() ? L.t("不限时段（任何时间都能看）")
+                        : L.t("时段外暂停并上锁，需家长密码 · 当前 ") + wl,
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : ws), true));
-        out.add(new KidSettingsView.Item("可看时段 · 结束", "半小时步进 · 支持跨零点（如 20:00–07:00）",
+        out.add(new KidSettingsView.Item(L.t("可看时段 · 结束"), L.t("半小时步进 · 支持跨零点（如 20:00–07:00）"),
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : we), true));
-        out.add(new KidSettingsView.Item("连续观看休息", "连续看到点休息 20 秒，之后需家长密码",
-                "每 " + KidMode.restMin(this) + " 分钟", true));
-        out.add(new KidSettingsView.Item("修改家长密码", "换成新的 4 位数字", "修改 ›", false));
-        out.add(new KidSettingsView.Item("完成", kidMode ? "回到儿童片单首页" : "回到场景层", "", false));
+        out.add(new KidSettingsView.Item(L.t("连续观看休息"), L.t("连续看到点休息 20 秒，之后需家长密码"),
+                L.t("每 ") + KidMode.restMin(this) + L.t(" 分钟"), true));
+        out.add(new KidSettingsView.Item(L.t("修改家长密码"), L.t("换成新的 4 位数字"), L.t("修改 ›"), false));
+        out.add(new KidSettingsView.Item(L.t("完成"), kidMode ? L.t("回到儿童片单首页") : L.t("回到场景层"), "", false));
         return out;
     }
 
@@ -3939,16 +3939,16 @@ public class MainActivity extends Activity
     private void openKidSetupPlan() {
         if (kidMode) return;
         if (BottomActivity.instance == null) {
-            toast("下屏还没起来，稍等一下再试");
+            toast(L.t("下屏还没起来，稍等一下再试"));
             return;
         }
         kidSetupPlan = true;
         kidSettingsOpen = true;
         kidSettingsView = BottomActivity.instance.showKidSettings(kidSettingsListener);
         if (kidSettingsView != null) {
-            kidSettingsView.setHeader("第 3 步 · 共 3 步", "定好时间计划",
-                    "之后在儿童首页按 R2 输家长密码还能改 · 左右调值",
-                    "↑↓ 选择 · ←→ 调整 · A 开始儿童模式 · B 取消设置");
+            kidSettingsView.setHeader(L.t("第 3 步 · 共 3 步"), L.t("定好时间计划"),
+                    L.t("之后在儿童首页按 R2 输家长密码还能改 · 左右调值"),
+                    L.t("↑↓ 选择 · ←→ 调整 · A 开始儿童模式 · B 取消设置"));
             kidSettingsView.setItems(buildKidSetupPlanItems());
             kidSettingsView.setFocus(0);
         }
@@ -3958,19 +3958,19 @@ public class MainActivity extends Activity
     private List<KidSettingsView.Item> buildKidSetupPlanItems() {
         List<KidSettingsView.Item> out = new ArrayList<KidSettingsView.Item>();
         int daily = KidMode.dailyMin(this);
-        out.add(new KidSettingsView.Item("每日观看总时长",
-                daily <= 0 ? "不设上限（到点也不会锁）" : "到点自动暂停并上锁，需家长密码解锁",
-                daily <= 0 ? "不限" : daily + " 分钟", true));
+        out.add(new KidSettingsView.Item(L.t("每日观看总时长"),
+                daily <= 0 ? L.t("不设上限（到点也不会锁）") : L.t("到点自动暂停并上锁，需家长密码解锁"),
+                daily <= 0 ? L.t("不限") : daily + L.t(" 分钟"), true));
         int ws = KidMode.winStart(this), we = KidMode.winEnd(this);
         String wl = KidMode.windowLabel(this);
-        out.add(new KidSettingsView.Item("可看时段 · 开始",
-                wl.isEmpty() ? "不限时段（任何时间都能看）" : "时段外暂停并上锁 · 当前 " + wl,
+        out.add(new KidSettingsView.Item(L.t("可看时段 · 开始"),
+                wl.isEmpty() ? L.t("不限时段（任何时间都能看）") : L.t("时段外暂停并上锁 · 当前 ") + wl,
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : ws), true));
-        out.add(new KidSettingsView.Item("可看时段 · 结束", "半小时步进 · 支持跨零点（如 20:00–07:00）",
+        out.add(new KidSettingsView.Item(L.t("可看时段 · 结束"), L.t("半小时步进 · 支持跨零点（如 20:00–07:00）"),
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : we), true));
-        out.add(new KidSettingsView.Item("连续观看休息", "连续看到点休息 20 秒，结束需家长密码",
-                "每 " + KidMode.restMin(this) + " 分钟", true));
-        out.add(new KidSettingsView.Item("开始儿童模式", "进儿童片单首页 · 首页顶部常显时间计划，R2 可改", "A 开始", false));
+        out.add(new KidSettingsView.Item(L.t("连续观看休息"), L.t("连续看到点休息 20 秒，结束需家长密码"),
+                L.t("每 ") + KidMode.restMin(this) + L.t(" 分钟"), true));
+        out.add(new KidSettingsView.Item(L.t("开始儿童模式"), L.t("进儿童片单首页 · 首页顶部常显时间计划，R2 可改"), L.t("A 开始"), false));
         return out;
     }
 
@@ -4020,7 +4020,7 @@ public class MainActivity extends Activity
     /** 点「开始儿童模式」：此时才把文件夹 + 密码 + 时间计划正式落盘并进入。 */
     private void finishKidSetup() {
         if (kidSetupDir == null || kidSetupDir.isEmpty() || kidSetupPin == null) {
-            toast("设置步骤丢失，请重新设置");
+            toast(L.t("设置步骤丢失，请重新设置"));
             cancelKidSetup();
             return;
         }
@@ -4050,7 +4050,7 @@ public class MainActivity extends Activity
         if (BottomActivity.instance != null) BottomActivity.instance.hideKidSettings();
         kidSettingsView = null;
         if (page != PAGE_SCENE) goScene(); else renderBottom(0);
-        toast("已取消儿童守护设置");
+        toast(L.t("已取消儿童守护设置"));
     }
 
     private void handleKidSettingAction(int index, int dir) {
@@ -4134,8 +4134,8 @@ public class MainActivity extends Activity
         adding = false;
         page = PAGE_KIDPICK;
         renderBottom(0);
-        if (isStorageRoot(current)) toast("先选内部存储还是 TF 卡，再进到动画文件夹");
-        else toast("按 A 进入文件夹，进去后按 X 或点「✓ 选当前文件夹」");
+        if (isStorageRoot(current)) toast(L.t("先选内部存储还是 TF 卡，再进到动画文件夹"));
+        else toast(L.t("按 A 进入文件夹，进去后按 X 或点「✓ 选当前文件夹」"));
     }
 
     /** 选文件夹页返回：逐级往上；卷根回「选存储」；选存储页本身再按 B 才是取消。 */
@@ -4168,28 +4168,28 @@ public class MainActivity extends Activity
             openKidSettings();
         } else if ("new_folderlist".equals(after)) {
             goHome();
-            toast("已取消添加文件夹片单");
+            toast(L.t("已取消添加文件夹片单"));
         } else if ("kidlists".equals(after)) {
             goKidLists();
         } else {
             kidSetupDir = null;
             kidPinAfter = null;
             goScene();
-            toast("已取消儿童守护设置");
+            toast(L.t("已取消儿童守护设置"));
         }
     }
 
     private void confirmKidFolderPick(File dir) {
         if (isStorageRoot(dir)) {
-            toast("先进入内部存储或 TF 卡，再选里面的文件夹");
+            toast(L.t("先进入内部存储或 TF 卡，再选里面的文件夹"));
             return;
         }
         if (isVolumeRoot(dir)) {
-            toast("先按 A 进到一个具体文件夹（比如「动画片」），再按 X /「✓ 选当前文件夹」");
+            toast(L.t("先按 A 进到一个具体文件夹（比如「动画片」），再按 X /「✓ 选当前文件夹」"));
             return;
         }
         if (dir == null || !dir.isDirectory() || !isUnderAnyVolume(dir)) {
-            toast("这个文件夹读不了");
+            toast(L.t("这个文件夹读不了"));
             return;
         }
         String after = kidPickAfter;
@@ -4202,13 +4202,13 @@ public class MainActivity extends Activity
             shelfSelectOnce = idx;
             shelfIndex = idx;
             goHome();
-            toast("已添加文件夹片单：" + dir.getName());
+            toast(L.t("已添加文件夹片单：") + dir.getName());
         } else if ("kidlists".equals(after)) {
             KidMode.addFolder(this, path);
             shelfBuiltSig = "___";
             shelfLoadedKey = "";
             goKidLists();
-            toast("已添加儿童片单：" + dir.getName());
+            toast(L.t("已添加儿童片单：") + dir.getName());
         } else if ("settings".equals(after)) {
             java.util.List<FolderPlaylists.Item> kfs = KidMode.folders(this);
             if (kfs.isEmpty()) KidMode.addFolder(this, path);
@@ -4219,7 +4219,7 @@ public class MainActivity extends Activity
             }
             shelfBuiltSig = "___";
             shelfLoadedKey = "";
-            toast("儿童片单已改为：" + dir.getName());
+            toast(L.t("儿童片单已改为：") + dir.getName());
             if (kidMode) goKidHome(); else goScene();
             openKidSettings();
         } else {
@@ -4254,31 +4254,31 @@ public class MainActivity extends Activity
         if (f == null || !f.isFile()) return;
         final File kd = KidMode.dir(this);
         if (kd == null || !kd.isDirectory()) {
-            toast("还没设儿童文件夹：到场景层「儿童守护 → 家长设置」里选一个");
+            toast(L.t("还没设儿童文件夹：到场景层「儿童守护 → 家长设置」里选一个"));
             return;
         }
         if (kidIngestBusy) {
-            toast("上一个视频还在搬，稍等一下");
+            toast(L.t("上一个视频还在搬，稍等一下"));
             return;
         }
         if (f.getParentFile() != null
                 && f.getParentFile().getAbsolutePath().equals(kd.getAbsolutePath())) {
-            toast("已经在儿童文件夹里了");
+            toast(L.t("已经在儿童文件夹里了"));
             return;
         }
         kidIngestFile = f;
         kidIngestDir = kd;
         final AlertDialog dlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("收进儿童文件夹")
+                .setTitle(L.t("收进儿童文件夹"))
                 .setMessage("「" + f.getName() + "」\n→ " + kd.getAbsolutePath()
-                        + "\n\nA 移动（推荐 · 不占双份空间）\nX 复制（原文件保留）\nB 取消")
-                .setPositiveButton("移动", new DialogInterface.OnClickListener() {
+                        + L.t("\n\nA 移动（推荐 · 不占双份空间）\nX 复制（原文件保留）\nB 取消"))
+                .setPositiveButton(L.t("移动"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) { kidIngestAsync(f, kd, true); }
                 })
-                .setNegativeButton("复制", new DialogInterface.OnClickListener() {
+                .setNegativeButton(L.t("复制"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) { kidIngestAsync(f, kd, false); }
                 })
-                .setNeutralButton("取消", null)
+                .setNeutralButton(L.t("取消"), null)
                 .create();
         dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
             public void onDismiss(DialogInterface d) {
@@ -4297,11 +4297,11 @@ public class MainActivity extends Activity
 
     private void kidIngestAsync(final File src, final File kidDir, final boolean move) {
         if (kidIngestBusy) {
-            toast("上一个视频还在搬，稍等一下");
+            toast(L.t("上一个视频还在搬，稍等一下"));
             return;
         }
         kidIngestBusy = true;
-        toast((move ? "正在移入儿童文件夹：" : "正在复制到儿童文件夹：") + src.getName());
+        toast((move ? L.t("正在移入儿童文件夹：") : L.t("正在复制到儿童文件夹：")) + src.getName());
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -4309,7 +4309,7 @@ public class MainActivity extends Activity
                 String err = null;
                 File dst = null;
                 try {
-                    if (!kidDir.exists() && !kidDir.mkdirs()) throw new java.io.IOException("建不了文件夹");
+                    if (!kidDir.exists() && !kidDir.mkdirs()) throw new java.io.IOException(L.t("建不了文件夹"));
                     String base = src.getName();
                     int dot = base.lastIndexOf('.');
                     String stem = dot > 0 ? base.substring(0, dot) : base;
@@ -4350,7 +4350,7 @@ public class MainActivity extends Activity
                         shelfLoadedKey = "";
                         if (page == PAGE_KID && shelf != null) refreshShelf(true);
                         if (fok) {
-                            String msg = (move ? "已移入儿童文件夹：" : "已复制到儿童文件夹：")
+                            String msg = (move ? L.t("已移入儿童文件夹：") : L.t("已复制到儿童文件夹："))
                                     + (fdst == null ? "" : fdst.getName());
                             Toast.makeText(dlgCtx(), msg, Toast.LENGTH_LONG).show();
                             if (page == PAGE_DIR && current != null && src.getParentFile() != null
@@ -4367,7 +4367,7 @@ public class MainActivity extends Activity
                                 renderBottom(0);
                             }
                         } else {
-                            Toast.makeText(dlgCtx(), "没收进去：" + (ferr == null ? "移动/复制失败" : ferr),
+                            Toast.makeText(dlgCtx(), L.t("没收进去：") + (ferr == null ? L.t("移动/复制失败") : ferr),
                                     Toast.LENGTH_LONG).show();
                         }
                     }
@@ -4589,7 +4589,7 @@ public class MainActivity extends Activity
                 listQuery = "";
                 selectedPos = 0;
                 renderBottom(0);
-                toast("已取消搜索");
+                toast(L.t("已取消搜索"));
                 return;
             }
             goHome();
@@ -4605,13 +4605,13 @@ public class MainActivity extends Activity
         android.util.Log.i("DualPlayer", "action=" + label + " page=" + page
                 + " dir=" + (current == null ? "-" : current.getAbsolutePath())
                 + " actions=" + TextUtils.join("|", t));
-        if ("＋ 添加".equals(label) && page == PAGE_KIDLISTS) {
+        if (L.t("＋ 添加").equals(label) && page == PAGE_KIDLISTS) {
             kidPickAfter = "kidlists";
             startKidFolderPick(null);
-            Toast.makeText(dlgCtx(), "选一个文件夹加进儿童片单", Toast.LENGTH_SHORT).show();
-        } else if (("✓ 选这里".equals(label) || "✓ 选当前文件夹".equals(label)) && page == PAGE_KIDPICK) {
+            Toast.makeText(dlgCtx(), L.t("选一个文件夹加进儿童片单"), Toast.LENGTH_SHORT).show();
+        } else if ((L.t("✓ 选这里").equals(label) || L.t("✓ 选当前文件夹").equals(label)) && page == PAGE_KIDPICK) {
             confirmKidFolderPick(current);
-        } else if ("存储".equals(label)) {
+        } else if (L.t("存储").equals(label)) {
             if (page == PAGE_KIDPICK) {
                 current = new File(STORAGE_VIRTUAL_ROOT);
                 entries.clear();
@@ -4622,34 +4622,34 @@ public class MainActivity extends Activity
             }
         } else if ("⇅".equals(label)) {
             showSortMenu();
-        } else if ("↩ 撤销".equals(label)) {
+        } else if (L.t("↩ 撤销").equals(label)) {
             undoRemove();
-        } else if ("✓ 完成".equals(label) || "完成".equals(label)) {
+        } else if (L.t("✓ 完成").equals(label) || L.t("完成").equals(label)) {
             if (adding) finishAdding();
             else if (editing) exitEdit();
             else if (selMode) exitSel();
-        } else if ("▶ 全播".equals(label)) {
+        } else if (L.t("▶ 全播").equals(label)) {
             playWholeList();
-        } else if ("▤ 编辑".equals(label)) {
+        } else if (L.t("▤ 编辑").equals(label)) {
             enterEdit();
-        } else if ("＋存为列表".equals(label)) {
+        } else if (L.t("＋存为列表").equals(label)) {
             saveCurrentDirAsList();
-        } else if ("＋ 新建".equals(label)) {
+        } else if (L.t("＋ 新建").equals(label)) {
             newListMenu();
-        } else if ("☑ 多选".equals(label)) {
+        } else if (L.t("☑ 多选").equals(label)) {
             enterSel();
-        } else if ("说明".equals(label)) {
-            if (kidMode) toast("儿童模式：选片看片就好");
+        } else if (L.t("说明").equals(label)) {
+            if (kidMode) toast(L.t("儿童模式：选片看片就好"));
             else openHelp();
-        } else if ("全选".equals(label)) {
+        } else if (L.t("全选").equals(label)) {
             selectAll();
-        } else if ("搜索".equals(label)) {
+        } else if (L.t("搜索").equals(label)) {
             openListSearch();
-        } else if ("✕ 清除".equals(label)) {
+        } else if (L.t("✕ 清除").equals(label)) {
             listQuery = "";
             selectedPos = 0;
             renderBottom(0);
-            toast("已清除搜索");
+            toast(L.t("已清除搜索"));
         }
     }
 
@@ -4660,7 +4660,7 @@ public class MainActivity extends Activity
         selMode = true;
         selSet.clear();
         renderBottom(0);
-        Toast.makeText(dlgCtx(), "点行前面的方框勾选，底部「🗑 删除」一次删掉", Toast.LENGTH_LONG).show();
+        Toast.makeText(dlgCtx(), L.t("点行前面的方框勾选，底部「🗑 删除」一次删掉"), Toast.LENGTH_LONG).show();
         android.util.Log.i("DualPlayer", "sel mode ON (home)");
     }
 
@@ -4705,7 +4705,7 @@ public class MainActivity extends Activity
     public void onTool2() {
         if (!selMode) return;
         if (selSet.isEmpty()) {
-            Toast.makeText(dlgCtx(), "先按 A 勾选要移除的集（或直接按 X 移除当前这一集）", Toast.LENGTH_SHORT).show();
+            Toast.makeText(dlgCtx(), L.t("先按 A 勾选要移除的集（或直接按 X 移除当前这一集）"), Toast.LENGTH_SHORT).show();
             android.util.Log.i("DualPlayer", "batch delete aborted: nothing selected");
             return;
         }
@@ -4721,8 +4721,8 @@ public class MainActivity extends Activity
         }
         if (del.isEmpty()) return;
         // v1.94：改用下屏选择菜单（↑↓ 选择 · A 确认 · B 取消）
-        showChoiceDialog("删除这 " + del.size() + " 个列表？",
-                new String[]{"🗑 删除这 " + del.size() + " 个列表（不动视频文件）", "取消"},
+        showChoiceDialog(L.t("删除这 ") + del.size() + L.t(" 个列表？"),
+                new String[]{L.t("🗑 删除这 ") + del.size() + L.t(" 个列表（不动视频文件）"), L.t("取消")},
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which != 0) return;
@@ -4739,7 +4739,7 @@ public class MainActivity extends Activity
                         }
                         selectedPos = Math.max(0, Math.min(selectedPos, lists.size() - 1));
                         renderBottom(0);
-                        Toast.makeText(dlgCtx(), "已删除 " + del.size() + " 个列表", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(dlgCtx(), L.t("已删除 ") + del.size() + L.t(" 个列表"), Toast.LENGTH_SHORT).show();
                     }
                 });
     }
@@ -4749,8 +4749,8 @@ public class MainActivity extends Activity
         final List<Integer> idxs = new ArrayList<Integer>(selSet);
         final int n = idxs.size();
         // v1.94：改用下屏选择菜单（↑↓ 选择 · A 确认 · B 取消），按键也能确认
-        showChoiceDialog("从「" + curList.name + "」移除这 " + n + " 集？",
-                new String[]{"✓ 移除这 " + n + " 集（不动视频文件，可点 ↩ 撤销）", "取消"},
+        showChoiceDialog(L.t("从「") + curList.name + L.t("」移除这 ") + n + L.t(" 集？"),
+                new String[]{L.t("✓ 移除这 ") + n + L.t(" 集（不动视频文件，可点 ↩ 撤销）"), L.t("取消")},
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which != 0) return;
@@ -4771,7 +4771,7 @@ public class MainActivity extends Activity
                         selSet.clear();
                         selectedPos = Math.max(0, Math.min(selectedPos, curList.paths.size() - 1));
                         renderBottom(0);
-                        Toast.makeText(dlgCtx(), "已移除 " + removed + " 集", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(dlgCtx(), L.t("已移除 ") + removed + L.t(" 集"), Toast.LENGTH_SHORT).show();
                     }
                 });
     }
@@ -4782,7 +4782,7 @@ public class MainActivity extends Activity
             int checked = curList.sort;
             if (checked < 0 || checked >= Sort.NAMES_LIST.length) checked = 0;
             new AlertDialog.Builder(dlgCtx())
-                    .setTitle("「" + curList.name + "」排序方式")
+                    .setTitle(L.t("「") + curList.name + L.t("」排序方式"))
                     .setSingleChoiceItems(Sort.NAMES_LIST, checked, new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int which) {
                             curList.sort = which;
@@ -4793,7 +4793,7 @@ public class MainActivity extends Activity
                             renderBottom(0);
                         }
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(L.t("取消"), null)
                     .show();
             return;
         }
@@ -4801,7 +4801,7 @@ public class MainActivity extends Activity
             int checked = dirSort;
             if (checked >= Sort.NAMES_DIR.length) checked = 0;
             new AlertDialog.Builder(dlgCtx())
-                    .setTitle("文件夹排序")
+                    .setTitle(L.t("文件夹排序"))
                     .setSingleChoiceItems(Sort.NAMES_DIR, checked, new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int which) {
                             dirSort = which;
@@ -4813,7 +4813,7 @@ public class MainActivity extends Activity
                             renderBottom(0);
                         }
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(L.t("取消"), null)
                     .show();
         }
     }
@@ -4833,7 +4833,7 @@ public class MainActivity extends Activity
         android.util.Log.i("DualPlayer", "pick row[" + selectedPos + "]: " + row.label
                 + " tag=" + (row.tag instanceof File ? ((File) row.tag).getName() : row.tag));
         if (page == PAGE_KIDLISTS) {
-            Toast.makeText(dlgCtx(), "右边「改名 / ✕」管理这一行；顶部「＋ 添加」再加一个文件夹片单",
+            Toast.makeText(dlgCtx(), L.t("右边「改名 / ✕」管理这一行；顶部「＋ 添加」再加一个文件夹片单"),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -4858,7 +4858,7 @@ public class MainActivity extends Activity
         }
         if (row.tag == null) return;
         if (page == PAGE_LIST && editing) {
-            Toast.makeText(dlgCtx(), "正在编辑：点右边 ✕ 删除、↑↓ 调顺序", Toast.LENGTH_SHORT).show();
+            Toast.makeText(dlgCtx(), L.t("正在编辑：点右边 ✕ 删除、↑↓ 调顺序"), Toast.LENGTH_SHORT).show();
             return;
         }
         pick(row.tag);
@@ -4880,10 +4880,10 @@ public class MainActivity extends Activity
             final File f = (File) row.tag;
             if (!f.isDirectory()) return;
             new AlertDialog.Builder(dlgCtx())
-                    .setTitle("把「" + f.getName() + "」存成列表？")
-                    .setMessage("会把这个文件夹里的视频都收进列表。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("存为列表", new DialogInterface.OnClickListener() {
+                    .setTitle(L.t("把「") + f.getName() + L.t("」存成列表？"))
+                    .setMessage(L.t("会把这个文件夹里的视频都收进列表。"))
+                    .setNegativeButton(L.t("取消"), null)
+                    .setPositiveButton(L.t("存为列表"), new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int w) {
                             addFolderToList(f);
                         }
@@ -4904,7 +4904,7 @@ public class MainActivity extends Activity
             return;
         }
         // 「收」：把这一条视频收进儿童文件夹
-        if ("收".equals(which == 0 && row.actions != null && row.actions.length > 0 ? row.actions[0] : null)) {
+        if (L.t("收").equals(which == 0 && row.actions != null && row.actions.length > 0 ? row.actions[0] : null)) {
             File vf = null;
             if (page == PAGE_DIR && row.tag instanceof File && !((File) row.tag).isDirectory()) vf = (File) row.tag;
             else if (page == PAGE_LIST && !editing && row.tag instanceof String) vf = new File((String) row.tag);
@@ -4937,7 +4937,7 @@ public class MainActivity extends Activity
         undoIndex.clear();
         undoBatches.clear();
         renderBottom(0);
-        toast("编辑/多选：A 勾选 · X 移除这集（已勾选则移除勾选的） · B 完成");
+        toast(L.t("编辑/多选：A 勾选 · X 移除这集（已勾选则移除勾选的） · B 完成"));
         android.util.Log.i("DualPlayer", "enter edit list=" + curList.name);
     }
 
@@ -4975,7 +4975,7 @@ public class MainActivity extends Activity
         }
         selSet.clear();          // 单删后旧的勾选下标会错位，直接清掉
         renderBottom(0);
-        Toast.makeText(dlgCtx(), "已移除：" + new File(p).getName(), Toast.LENGTH_SHORT).show();
+        Toast.makeText(dlgCtx(), L.t("已移除：") + new File(p).getName(), Toast.LENGTH_SHORT).show();
         android.util.Log.i("DualPlayer", "remove episode idx=" + idx + " -> left "
                 + curList.paths.size() + " (" + new File(p).getName() + ")");
     }
@@ -4999,7 +4999,7 @@ public class MainActivity extends Activity
         Library.save(this, lists);
         selSet.clear();
         renderBottom(0);
-        Toast.makeText(dlgCtx(), "已恢复 " + restored + " 集", Toast.LENGTH_SHORT).show();
+        Toast.makeText(dlgCtx(), L.t("已恢复 ") + restored + L.t(" 集"), Toast.LENGTH_SHORT).show();
     }
 
     /** 进入「往片单里加视频」模式。 */
@@ -5037,7 +5037,7 @@ public class MainActivity extends Activity
         if (curList == null || curList.paths.size() < 2) return;
         final String base = commonDir(curList.paths);
         if (base == null) {
-            Toast.makeText(dlgCtx(), "这些视频不在同一个文件夹下，没法按季拆", Toast.LENGTH_LONG).show();
+            Toast.makeText(dlgCtx(), L.t("这些视频不在同一个文件夹下，没法按季拆"), Toast.LENGTH_LONG).show();
             return;
         }
         final List<String> keys = new ArrayList<String>();
@@ -5058,7 +5058,7 @@ public class MainActivity extends Activity
             }
         }
         if (groups.size() < 2) {
-            Toast.makeText(dlgCtx(), "这个列表的视频都在同一层，没有子文件夹可拆", Toast.LENGTH_LONG).show();
+            Toast.makeText(dlgCtx(), L.t("这个列表的视频都在同一层，没有子文件夹可拆"), Toast.LENGTH_LONG).show();
             return;
         }
         final List<Integer> order = new ArrayList<Integer>();
@@ -5069,8 +5069,8 @@ public class MainActivity extends Activity
             }
         });
         final File baseDir = new File(base);
-        showChoiceDialog("拆成 " + groups.size() + " 个列表？按「" + baseDir.getName() + "」下的子文件夹分",
-                new String[]{"拆分并保留原列表", "拆分并删除原列表"},
+        showChoiceDialog(L.t("拆成 ") + groups.size() + L.t(" 个列表？按「") + baseDir.getName() + L.t("」下的子文件夹分"),
+                new String[]{L.t("拆分并保留原列表"), L.t("拆分并删除原列表")},
                         new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface d, int which) {
                                 int n = 0;
@@ -5092,7 +5092,7 @@ public class MainActivity extends Activity
                                 editing = false;
                                 selectedPos = 0;
                                 renderBottom(0);
-                                Toast.makeText(dlgCtx(), "已拆成 " + n + " 个列表", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(dlgCtx(), L.t("已拆成 ") + n + L.t(" 个列表"), Toast.LENGTH_SHORT).show();
                             }
                         });
     }
@@ -5132,7 +5132,7 @@ public class MainActivity extends Activity
                 }
             });
             if (choicePad != null) {
-                choicePad.setContent(title, "↑↓ 选择 · A 确认 · B 取消", items);
+                choicePad.setContent(title, L.t("↑↓ 选择 · A 确认 · B 取消"), items);
                 return;
             }
             choicePadOpen = false;
@@ -5140,7 +5140,7 @@ public class MainActivity extends Activity
         final AlertDialog d = new AlertDialog.Builder(dlgCtx())
                 .setTitle(title)
                 .setItems(items, onClick)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(L.t("取消"), null)
                 .create();
         d.show();
         final android.view.Window w = d.getWindow();
@@ -5168,17 +5168,17 @@ public class MainActivity extends Activity
 
     /** 首页「＋ 新建」。 */
     private void newListMenu() {
-        showChoiceDialog("新建列表",
-                new String[]{"📂 文件夹片单（跟着文件夹实时同步）",
-                        "📁 从文件夹建列表（拍快照，可手动增删）",
-                        "✚ 新建空列表（手动挑）"},
+        showChoiceDialog(L.t("新建列表"),
+                new String[]{L.t("📂 文件夹片单（跟着文件夹实时同步）"),
+                        L.t("📁 从文件夹建列表（拍快照，可手动增删）"),
+                        L.t("✚ 新建空列表（手动挑）")},
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which == 0) {
                             shelfOpenAddFolder();
                         } else if (which == 1) {
                             Toast.makeText(dlgCtx(),
-                                    "选内部存储或 TF 卡，进到片子的文件夹点右上「＋存为列表」",
+                                    L.t("选内部存储或 TF 卡，进到片子的文件夹点右上「＋存为列表」"),
                                     Toast.LENGTH_LONG).show();
                             openStorageRoot();
                         } else {
@@ -5190,15 +5190,15 @@ public class MainActivity extends Activity
 
     private void showCreateEmpty() {
         final EditText et = new EditText(dlgCtx());
-        et.setHint("列表名字，比如：布鲁伊");
+        et.setHint(L.t("列表名字，比如：布鲁伊"));
         new AlertDialog.Builder(dlgCtx())
-                .setTitle("新建空列表")
+                .setTitle(L.t("新建空列表"))
                 .setView(et)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("创建", new DialogInterface.OnClickListener() {
+                .setNegativeButton(L.t("取消"), null)
+                .setPositiveButton(L.t("创建"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         String n = et.getText().toString().trim();
-                        if (n.length() == 0) n = "新列表";
+                        if (n.length() == 0) n = L.t("新列表");
                         Library.Item it = new Library.Item(n);
                         lists.add(it);
                         Library.save(MainActivity.this, lists);
@@ -5207,7 +5207,7 @@ public class MainActivity extends Activity
                         editing = true;
                         selectedPos = 0;
                         renderBottom(0);
-                        Toast.makeText(dlgCtx(), "点下面「＋ 添加视频到列表」开始挑片子",
+                        Toast.makeText(dlgCtx(), L.t("点下面「＋ 添加视频到列表」开始挑片子"),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
@@ -5218,14 +5218,14 @@ public class MainActivity extends Activity
     private void showListMenu(final int idx) {
         if (idx < 0 || idx >= lists.size()) return;
         final Library.Item it = lists.get(idx);
-        showChoiceDialog(it.name + "（" + it.paths.size() + " 集）",
+        showChoiceDialog(it.name + L.t("（") + it.paths.size() + L.t(" 集）"),
                 new String[]{
-                        "▶ 打开播放",
-                        "▤ 编辑内容（删除 / 排序 / 添加）",
-                        "⇅ 排序方式",
-                        "✂ 按子文件夹拆成多个列表",
-                        "✎ 重命名",
-                        "🗑 删除列表"
+                        L.t("▶ 打开播放"),
+                        L.t("▤ 编辑内容（删除 / 排序 / 添加）"),
+                        L.t("⇅ 排序方式"),
+                        L.t("✂ 按子文件夹拆成多个列表"),
+                        L.t("✎ 重命名"),
+                        L.t("🗑 删除列表")
                 }, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which == 0) {
@@ -5255,10 +5255,10 @@ public class MainActivity extends Activity
         et.setText(it.name);
         et.setSelection(it.name.length());
         new AlertDialog.Builder(dlgCtx())
-                .setTitle("重命名列表")
+                .setTitle(L.t("重命名列表"))
                 .setView(et)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", new DialogInterface.OnClickListener() {
+                .setNegativeButton(L.t("取消"), null)
+                .setPositiveButton(L.t("确定"), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         String n = et.getText().toString().trim();
                         if (n.length() == 0) return;
@@ -5274,8 +5274,8 @@ public class MainActivity extends Activity
         if (idx < 0 || idx >= lists.size()) return;
         final Library.Item it = lists.get(idx);
         // v1.94：统一走「下屏选择菜单」（↑↓ 选择 · A 确认 · B 取消），触摸也能点
-        showChoiceDialog("删除片单「" + it.name + "」？",
-                new String[]{"🗑 删除这个片单（不动视频文件）", "取消"},
+        showChoiceDialog(L.t("删除片单「") + it.name + "」？",
+                new String[]{L.t("🗑 删除这个片单（不动视频文件）"), L.t("取消")},
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         if (which != 0) return;
@@ -5290,7 +5290,7 @@ public class MainActivity extends Activity
                         shelfBuiltSig = "___";
                         if (page == PAGE_HOME) refreshShelf(false);
                         renderBottom(0);
-                        toast("已删除片单「" + it.name + "」");
+                        toast(L.t("已删除片单「") + it.name + "」");
                         android.util.Log.i("DualPlayer", "delete list " + it.name);
                     }
                 });
@@ -5310,7 +5310,7 @@ public class MainActivity extends Activity
         // 兜底：卷根 / 选存储页不是具体文件夹，绝不当成片单名（否则会建出以 UUID 命名的整卡片单）
         if (isRoot(dir)) {
             android.util.Log.i("DualPlayer", "saveDirAsList: refuse root " + dir.getAbsolutePath());
-            toast("先点进一个具体文件夹，再点「＋存为列表」");
+            toast(L.t("先点进一个具体文件夹，再点「＋存为列表」"));
             return;
         }
         final List<File> subs = new ArrayList<File>();
@@ -5337,12 +5337,12 @@ public class MainActivity extends Activity
                 + " -> " + ((subs.size() >= 2 || (subs.size() >= 1 && direct > 0)) ? "ask" : "mergeAll"));
         if (subs.size() >= 2 || (subs.size() >= 1 && direct > 0)) {
             final int groups = subs.size() + (direct > 0 ? 1 : 0);
-            String msg = subs.size() + " 个子文件夹" +
-                    (direct > 0 ? "、" + direct + " 个散在根下的视频" : "");
-            showChoiceDialog("「" + dir.getName() + "」怎么建列表？（" + msg + "）",
+            String msg = subs.size() + L.t(" 个子文件夹") +
+                    (direct > 0 ? "、" + direct + L.t(" 个散在根下的视频") : "");
+            showChoiceDialog("「" + dir.getName() + L.t("」怎么建列表？（") + msg + "）",
                     new String[]{
-                            "合并成一个列表（共 " + total + " 集）",
-                            "按子文件夹分开建（" + groups + " 个列表）"
+                            L.t("合并成一个列表（共 ") + total + L.t(" 集）"),
+                            L.t("按子文件夹分开建（") + groups + L.t(" 个列表）")
                     },
                     new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int which) {
@@ -5357,7 +5357,7 @@ public class MainActivity extends Activity
 
     /** 每个子文件夹各建一个列表，名字像「第一季」就直接用它。 */
     private void splitFolderToLists(final File dir, final List<File> subs) {
-        Toast.makeText(dlgCtx(), "正在按子文件夹建列表…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(dlgCtx(), L.t("正在按子文件夹建列表…"), Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             public void run() {
                 final List<String> names = new ArrayList<String>();
@@ -5396,7 +5396,7 @@ public class MainActivity extends Activity
                             Library.addOrAppend(MainActivity.this, lists, names.get(i), groups.get(i));
                             n++;
                         }
-                        Toast.makeText(dlgCtx(), "已建 " + n + " 个列表：" + TextUtils.join("、", names),
+                        Toast.makeText(dlgCtx(), L.t("已建 ") + n + L.t(" 个列表：") + TextUtils.join("、", names),
                                 Toast.LENGTH_LONG).show();
                         page = PAGE_HOME;
                         curList = null;
@@ -5428,7 +5428,7 @@ public class MainActivity extends Activity
 
     /** nameOverride 为 null 时用文件夹名当列表名。 */
     private void addFolderToList(final File dir, final String nameOverride) {
-        Toast.makeText(dlgCtx(), "正在收集「" + dir.getName() + "」…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(dlgCtx(), L.t("正在收集「") + dir.getName() + "」…", Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             public void run() {
                 final List<String> found = new ArrayList<String>();
@@ -5436,14 +5436,14 @@ public class MainActivity extends Activity
                 ui.post(new Runnable() {
                     public void run() {
                         if (found.isEmpty()) {
-                            Toast.makeText(dlgCtx(), "这个文件夹里没有视频", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(dlgCtx(), L.t("这个文件夹里没有视频"), Toast.LENGTH_SHORT).show();
                             return;
                         }
                         String nm = (nameOverride == null || nameOverride.length() == 0)
                                 ? dir.getName() : nameOverride;
                         Library.Item it = Library.addOrAppend(MainActivity.this, lists, nm, found);
                         Toast.makeText(dlgCtx(),
-                                "已保存列表「" + it.name + "」共 " + it.paths.size() + " 集",
+                                L.t("已保存列表「") + it.name + L.t("」共 ") + it.paths.size() + L.t(" 集"),
                                 Toast.LENGTH_SHORT).show();
                         curList = it;
                         page = PAGE_LIST;
@@ -5510,14 +5510,14 @@ public class MainActivity extends Activity
             } else if (adding && addTarget != null) {
                 String p = f.getAbsolutePath();
                 if (addTarget.paths.contains(p)) {
-                    Toast.makeText(dlgCtx(), "已经在列表里了", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(dlgCtx(), L.t("已经在列表里了"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 addTarget.paths.add(p);
                 Sort.sortPaths(addTarget.paths, addTarget.sort);
                 Library.save(this, lists);
                 Toast.makeText(dlgCtx(),
-                        "已加入 " + f.getName() + "（共 " + addTarget.paths.size() + " 集）",
+                        L.t("已加入 ") + f.getName() + L.t("（共 ") + addTarget.paths.size() + L.t(" 集）"),
                         Toast.LENGTH_SHORT).show();
                 renderBottom(0);
             } else {
@@ -5556,7 +5556,7 @@ public class MainActivity extends Activity
                 if (second == null || !second.is4K() || p == null) return null;
                 int[] a = probe(p);
                 if (a == null || !is4KRes(a[0], a[1])) return null;
-                return "上屏放不了这部 4K\n下屏正在放 4K。本机同一时刻只能硬解一路 4K。\n· 请选 1080p / 720p 的片；或\n· 先让下屏换成 1080p 再放这部";
+                return L.t("上屏放不了这部 4K\n下屏正在放 4K。本机同一时刻只能硬解一路 4K。\n· 请选 1080p / 720p 的片；或\n· 先让下屏换成 1080p 再放这部");
             }
         });
         player.setPlaylist(playlist, idx);
@@ -5602,7 +5602,7 @@ public class MainActivity extends Activity
         if (player != null) {
             player.seekTo(ms);
             if (stageView != null) stageView.flashInfo(player.currentTitle(), ms, player.duration(),
-                    player.isPlaying(), "跳转");
+                    player.isPlaying(), L.t("跳转"));
         }
     }
 
@@ -5610,7 +5610,7 @@ public class MainActivity extends Activity
         if (player != null) {
             player.skip(seconds);
             if (stageView != null) stageView.flashInfo(player.currentTitle(), player.position(),
-                    player.duration(), player.isPlaying(), (seconds > 0 ? "+" : "") + seconds + " 秒");
+                    player.duration(), player.isPlaying(), (seconds > 0 ? "+" : "") + seconds + L.t(" 秒"));
         }
     }
 
@@ -5653,7 +5653,7 @@ public class MainActivity extends Activity
         String t = Math.abs(playSpeed - Math.round(playSpeed)) < 0.01f
                 ? String.valueOf((int) Math.round(playSpeed))
                 : String.valueOf(playSpeed);
-        toast("倍速 " + t + "×");
+        toast(L.t("倍速 ") + t + "×");
     }
 
     /** v1.88：外挂字幕开/关（这一集没有同名 .srt / .vtt 时提示一下）。 */
@@ -5661,14 +5661,14 @@ public class MainActivity extends Activity
         if (player == null) return;
         if (!player.hasSubtitle()) {
             Toast.makeText(dlgCtx(),
-                    "这一集旁边没找到字幕\n把 .srt / .vtt 放到视频同一个文件夹，文件名改成和视频一样：\n例如 第1集.mp4 → 第1集.srt（或 第1集.zh.srt）",
+                    L.t("这一集旁边没找到字幕\n把 .srt / .vtt 放到视频同一个文件夹，文件名改成和视频一样：\n例如 第1集.mp4 → 第1集.srt（或 第1集.zh.srt）"),
                     Toast.LENGTH_LONG).show();
             return;
         }
         player.toggleSubtitle();
         if (controls != null) controls.setSubtitleState(true, player.subtitleOn());
         if (dualView != null) syncDualExtras();
-        toast(player.subtitleOn() ? "字幕：开（" + player.subtitleLabel() + "）" : "字幕：关");
+        toast(player.subtitleOn() ? L.t("字幕：开（") + player.subtitleLabel() + "）" : L.t("字幕：关"));
     }
 
     /** v1.88：从头重播当前这一集（同时清掉已记的进度）。 */
@@ -5678,9 +5678,9 @@ public class MainActivity extends Activity
         if (controls != null) controls.setResumeNote("");
         if (dualView != null) syncDualExtras();
         if (stageView != null) {
-            stageView.flashInfo(player.currentTitle(), 0, player.duration(), player.isPlaying(), "从头播放");
+            stageView.flashInfo(player.currentTitle(), 0, player.duration(), player.isPlaying(), L.t("从头播放"));
         }
-        toast("已从头播放");
+        toast(L.t("已从头播放"));
     }
 
     /** 控制台 / 双源面板上的「✕ 退出软件」（两段确认后才会走到这里）。 */
@@ -5792,7 +5792,7 @@ public class MainActivity extends Activity
     public void onEnterDual() {
         if (!playing || dualMode) return;
         if (BottomActivity.instance == null) {
-            Toast.makeText(dlgCtx(), "下屏还没就绪，请稍候", Toast.LENGTH_SHORT).show();
+            Toast.makeText(dlgCtx(), L.t("下屏还没就绪，请稍候"), Toast.LENGTH_SHORT).show();
             return;
         }
         List<String> base = null;
@@ -5809,7 +5809,7 @@ public class MainActivity extends Activity
             if (current != null && isVideo(current) && base.isEmpty()) base.add(current.getAbsolutePath());
         }
         if (base.isEmpty()) {
-            Toast.makeText(dlgCtx(), "没有可用于副屏的视频", Toast.LENGTH_SHORT).show();
+            Toast.makeText(dlgCtx(), L.t("没有可用于副屏的视频"), Toast.LENGTH_SHORT).show();
             return;
         }
         // B 从 A 当前片的下一集开始，尽量和上屏不同
@@ -5869,7 +5869,7 @@ public class MainActivity extends Activity
         dualMode = true;
         dualTarget = 1;              // 进双源默认用按键控制下屏 B（全屏看的就是它）
         // 进来把规则说一次就走：不常显，2.6 秒后自己淡掉
-        hudFlash("◉ 按键控：下屏 B · R3 切换", true, 2600);
+        hudFlash(L.t("◉ 按键控：下屏 B · R3 切换"), true, 2600);
         dualBlockMsg = null;
         AudioRouting.top = player;
         AudioRouting.bot = second;
@@ -5900,7 +5900,7 @@ public class MainActivity extends Activity
             // 选片台阶段：贴上去但绝不解码。少了这一句，surface 回调会立刻把上一集拉起来播，
             // 用户耳朵里没声（B 默认静音）、眼睛里是选片列表，根本不知道 B 已经在后台放了。
             second.setAutoStart(false);
-            second.showHint("还没给下屏选片\n从列表里挑一集 → 选好即开播\n（返回 = 取消，回控制台）");
+            second.showHint(L.t("还没给下屏选片\n从列表里挑一集 → 选好即开播\n（返回 = 取消，回控制台）"));
         }
         bPickMode = pick;
         pickSource = 0;
@@ -5909,12 +5909,12 @@ public class MainActivity extends Activity
         renderBottom(0);                 // 这里会把 B 的画面贴上 → surface 回调里按 pendingStart 起播
         if (!noAutoPlay) second.start(); // 已经起播则只挂进度 ticker
         if (dualView != null) {
-            dualView.setTitle("副屏 B · " + second.currentTitle());
+            dualView.setTitle(L.t("副屏 B · ") + second.currentTitle());
             dualView.setAudio(AudioRouting.name());
             if (!pick) {
                 dualView.setPanelOpen(false);   // 续播直接全屏看片
                 // 进双源先把「这条规则」说一次：默认控下屏 B，要控上屏按 R3
-                dualView.showBanner("按键控：下屏 B · 底部快捷条可点 · 菜单开面板", 1800);
+                dualView.showBanner(L.t("按键控：下屏 B · 底部快捷条可点 · 菜单开面板"), 1800);
             }
         }
         android.util.Log.i("DualPlayer", "dual mode ON (" + (pick ? "pick" : "resume") + ") B idx="
@@ -5948,11 +5948,11 @@ public class MainActivity extends Activity
     }
 
     private String blockText() {
-        return "下屏放不了这部 4K\n"
-                + "上屏正在放 4K。本机同一时刻只能硬解一路 4K，\n"
-                + "下屏再开 4K 会让第二路解码器卡死（画面冻住）。\n"
-                + "· 下屏请选 1080p / 720p 的片；或\n"
-                + "· 上屏先换成 1080p，下屏就能放这部 4K。";
+        return L.t("下屏放不了这部 4K\n")
+                + L.t("上屏正在放 4K。本机同一时刻只能硬解一路 4K，\n")
+                + L.t("下屏再开 4K 会让第二路解码器卡死（画面冻住）。\n")
+                + L.t("· 下屏请选 1080p / 720p 的片；或\n")
+                + L.t("· 上屏先换成 1080p，下屏就能放这部 4K。");
     }
 
     /** 读视频头拿尺寸/编码（只读索引，几毫秒），结果缓存。 */
@@ -6023,14 +6023,14 @@ public class MainActivity extends Activity
         String res = b != null ? (b[0] + "×" + b[1]) : "4K";
         String name = new File(path).getName();
         blockDlg = new AlertDialog.Builder(dlgCtx())
-                .setTitle("下屏放不了这部 4K")
-                .setMessage("《" + name + "》是 " + res + "，上屏正在放 4K。\n\n"
-                        + "这台机同一时刻只能硬解一路 4K：下屏再开 4K，第二路解码器起不来，"
-                        + "两块屏会一起冻住，只能强制重启。\n\n"
-                        + "可以这样：\n"
-                        + "· 下屏换 1080p / 720p 的片（列表里放不了的 4K 集已变灰并注明）\n"
-                        + "· 或先把上屏换成 1080p，下屏就能放这部")
-                .setPositiveButton("知道了", null)
+                .setTitle(L.t("下屏放不了这部 4K"))
+                .setMessage("《" + name + L.t("》是 ") + res + L.t("，上屏正在放 4K。\n\n")
+                        + L.t("这台机同一时刻只能硬解一路 4K：下屏再开 4K，第二路解码器起不来，")
+                        + L.t("两块屏会一起冻住，只能强制重启。\n\n")
+                        + L.t("可以这样：\n")
+                        + L.t("· 下屏换 1080p / 720p 的片（列表里放不了的 4K 集已变灰并注明）\n")
+                        + L.t("· 或先把上屏换成 1080p，下屏就能放这部"))
+                .setPositiveButton(L.t("知道了"), null)
                 .create();
         blockDlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
             public void onDismiss(DialogInterface d) {
@@ -6088,7 +6088,7 @@ public class MainActivity extends Activity
     private String dualStateLine() {
         // 顶部只有一个「儿童模式」胶囊：集数交给 setEpisodeInfo 的「第 k / N 集」，别重复显示两遍
         if (!playing || dualMode || !kidMode) return null;
-        return "儿童模式";
+        return L.t("儿童模式");
     }
 
     /**
@@ -6123,8 +6123,8 @@ public class MainActivity extends Activity
         if (playing) showCtl = true;   // 固定回控制台，不落到片单页；不记任何「上次下屏」
         renderBottom(0);
         Toast.makeText(dlgCtx(), wasChoosing
-                ? "回到控制台 · 下屏没有开播任何片子"
-                : "已退出双屏 · 下屏回到播放控制台", Toast.LENGTH_SHORT).show();
+                ? L.t("回到控制台 · 下屏没有开播任何片子")
+                : L.t("已退出双屏 · 下屏回到播放控制台"), Toast.LENGTH_SHORT).show();
         android.util.Log.i("DualPlayer", "dual mode OFF -> bottom back to control view");
     }
 
@@ -6155,14 +6155,14 @@ public class MainActivity extends Activity
     public void onPanelRestart() {
         if (dualTarget == 1) {
             if (second == null || !second.isPrepared()) {
-                toast("下屏还没准备好");
+                toast(L.t("下屏还没准备好"));
                 return;
             }
             second.restartCurrent();
-            toast("下屏已从头播放");
+            toast(L.t("下屏已从头播放"));
         } else {
             if (player == null || !player.isPrepared()) {
-                toast("上屏还没准备好");
+                toast(L.t("上屏还没准备好"));
                 return;
             }
             onRestart();
@@ -6193,7 +6193,7 @@ public class MainActivity extends Activity
             String t = Math.abs(opts[next] - Math.round(opts[next])) < 0.01f
                     ? String.valueOf((int) Math.round(opts[next]))
                     : String.valueOf(opts[next]);
-            toast("下屏倍速 " + t + "×");
+            toast(L.t("下屏倍速 ") + t + "×");
         } else {
             onSpeedCycle();
             syncDualExtras();
@@ -6206,13 +6206,13 @@ public class MainActivity extends Activity
             if (second == null) return;
             if (!second.hasSubtitle()) {
                 Toast.makeText(dlgCtx(),
-                        "下屏这一集旁边没找到字幕\n把 .srt / .vtt 放到视频同一个文件夹，文件名改成和视频一样：\n例如 第1集.mp4 → 第1集.srt（或 第1集.zh.srt）",
+                        L.t("下屏这一集旁边没找到字幕\n把 .srt / .vtt 放到视频同一个文件夹，文件名改成和视频一样：\n例如 第1集.mp4 → 第1集.srt（或 第1集.zh.srt）"),
                         Toast.LENGTH_LONG).show();
                 return;
             }
             second.toggleSubtitle();
             syncDualExtras();
-            toast(second.subtitleOn() ? "下屏字幕：开（" + second.subtitleLabel() + "）" : "下屏字幕：关");
+            toast(second.subtitleOn() ? L.t("下屏字幕：开（") + second.subtitleLabel() + "）" : L.t("下屏字幕：关"));
         } else {
             onSubtitleToggle();
         }
@@ -6239,8 +6239,8 @@ public class MainActivity extends Activity
             if (now - swapHintAt < 1500) return;
             swapHintAt = now;
             android.util.Log.i("DualPlayer", "swap ignored: single screen");
-            hudFlash("上下对调要两块屏都在放片", true, 2600);
-            Toast.makeText(dlgCtx(), "对调要两块屏都在放片：先用「双屏同放」让下屏也放一部", Toast.LENGTH_SHORT).show();
+            hudFlash(L.t("上下对调要两块屏都在放片"), true, 2600);
+            Toast.makeText(dlgCtx(), L.t("对调要两块屏都在放片：先用「双屏同放」让下屏也放一部"), Toast.LENGTH_SHORT).show();
             return;
         }
         swapScreens();
@@ -6258,16 +6258,16 @@ public class MainActivity extends Activity
         if (second == null) return;
         int before = second.index();
         second.prev();
-        if (second.index() == before) toast("已经是下屏 B 的第 1 集（" + second.playlistSize() + " 集）");
+        if (second.index() == before) toast(L.t("已经是下屏 B 的第 1 集（") + second.playlistSize() + L.t(" 集）"));
     }
     private void secondNext() {
         if (second == null) return;
         int before = second.index();
         second.next();
-        if (second.index() == before) toast("已经是下屏 B 的最后一集（" + second.playlistSize() + " 集）");
+        if (second.index() == before) toast(L.t("已经是下屏 B 的最后一集（") + second.playlistSize() + L.t(" 集）"));
     }
     private void onPlayPauseA() {
-        if (player == null || !player.isPrepared()) { toast("上屏 A 还没准备好"); return; }
+        if (player == null || !player.isPrepared()) { toast(L.t("上屏 A 还没准备好")); return; }
         player.toggle();
     }
     private void playerSeek(int ms) { if (player != null && player.isPrepared()) player.seekTo(ms); }
@@ -6279,9 +6279,9 @@ public class MainActivity extends Activity
     private void noteAction(String what, boolean onB) {
         if (!dualMode) return;
         if (onB) {
-            if (dualView != null) dualView.showBanner(what + " · 下屏 B", 1200);
+            if (dualView != null) dualView.showBanner(what + L.t(" · 下屏 B"), 1200);
         } else {
-            hudFlash("◉ " + what + " · 上屏 A", false, 1200);
+            hudFlash("◉ " + what + L.t(" · 上屏 A"), false, 1200);
         }
     }
 
@@ -6290,10 +6290,10 @@ public class MainActivity extends Activity
         android.util.Log.i("DualPlayer", "dual A/V " + (onB ? "B" : "A"));
         if (onB) {
             if (second != null) second.toggle();
-            noteAction(second != null && second.isPlaying() ? "▶ 播放" : "⏸ 暂停", true);
+            noteAction(second != null && second.isPlaying() ? L.t("▶ 播放") : L.t("⏸ 暂停"), true);
         } else {
             onPlayPause();
-            noteAction(player != null && player.isPlaying() ? "▶ 播放" : "⏸ 暂停", false);
+            noteAction(player != null && player.isPlaying() ? L.t("▶ 播放") : L.t("⏸ 暂停"), false);
         }
     }
 
@@ -6408,14 +6408,14 @@ public class MainActivity extends Activity
      */
     private void swapScreens() {
         if (!dualMode) {
-            hudFlash("上下对调只在双屏同放时可用", true, 2400);
+            hudFlash(L.t("上下对调只在双屏同放时可用"), true, 2400);
             return;
         }
         if (player == null || second == null) return;
         String aPath = player.currentPath();
         String bPath = second.currentPath();
         if (aPath == null || bPath == null || aPath.length() == 0 || bPath.length() == 0) {
-            hudFlash("有一块屏还没在放片，两边都放上再对调", true, 2600);
+            hudFlash(L.t("有一块屏还没在放片，两边都放上再对调"), true, 2600);
             return;
         }
         java.util.List<String> aList = player.playlistSnapshot();   // 上屏现有片单
@@ -6453,8 +6453,8 @@ public class MainActivity extends Activity
         dualBlockMsg = null;
         if (dualView != null) dualView.setGadgetValues(currentBrightPct(), volumePct());
         renderBottom(0);
-        hudFlash("上下屏已对调", true, 1800);
-        if (dualView != null) dualView.showBanner("⇅ 上下屏已对调", 1600);
+        hudFlash(L.t("上下屏已对调"), true, 1800);
+        if (dualView != null) dualView.showBanner(L.t("⇅ 上下屏已对调"), 1600);
         android.util.Log.i("DualPlayer", "swap screens: A<-" + new File(bPath).getName() + "@" + bPos
                 + "  B<-" + new File(aPath).getName() + "@" + aPos + " b4k=" + b4k);
     }
@@ -6526,7 +6526,7 @@ public class MainActivity extends Activity
     /** 切换作用屏时才用：同步状态 + 上屏闪一句「现在控谁」，2 秒后自动淡出。 */
     private void applyTargetFlash() {
         applyTarget();
-        hudFlash(dualTarget == 1 ? "◉ 按键控：下屏 B" : "◉ 按键控：上屏 A",
+        hudFlash(dualTarget == 1 ? L.t("◉ 按键控：下屏 B") : L.t("◉ 按键控：上屏 A"),
                 dualTarget == 1, 2000);
     }
 
@@ -6535,14 +6535,14 @@ public class MainActivity extends Activity
         if (dualView == null) return;
         if (dualTarget == 1) {
             if (second != null && second.isPrepared() && second.currentPath() != null) {
-                dualView.setTitle("下屏 B · " + second.currentTitle());
+                dualView.setTitle(L.t("下屏 B · ") + second.currentTitle());
                 dualView.setBInfo(second.duration());
                 dualView.setProgress(second.position());
                 dualView.setPlaying(second.isPlaying());
             }
         } else {
             if (player != null && player.isPrepared()) {
-                dualView.setTitle("上屏 A · " + player.currentTitle());
+                dualView.setTitle(L.t("上屏 A · ") + player.currentTitle());
                 dualView.setBInfo(player.duration());
                 dualView.setProgress(player.position());
                 dualView.setPlaying(player.isPlaying());
@@ -6595,7 +6595,7 @@ public class MainActivity extends Activity
     // 面板/进度条只显示「当前作用屏」的内容：作用屏是上屏 A 时，B 的回调不再覆盖面板。
     public void onBInfo(String title, long durationMs) {
         if (dualView != null && dualTarget == 1) {
-            dualView.setTitle("下屏 B · " + title);
+            dualView.setTitle(L.t("下屏 B · ") + title);
             dualView.setBInfo(durationMs);
         }
         syncDualExtras();
@@ -6620,7 +6620,7 @@ public class MainActivity extends Activity
     public void onVideoInfo(String title, long durationMs) {
         if (stageView != null && playing) {
             stageView.flashInfo(title, 0, durationMs, player != null && player.isPlaying(),
-                    kidMode ? "儿童模式" : (dualMode ? "双源" : "上屏 A"));
+                    kidMode ? L.t("儿童模式") : (dualMode ? L.t("双源") : L.t("上屏 A")));
         }
         if (controls != null) {
             String cpath = player != null ? player.currentPath() : "";
@@ -6631,14 +6631,14 @@ public class MainActivity extends Activity
                 controls.setSpeedLabel(player.speed());
                 controls.setSubtitleState(player.hasSubtitle(), player.subtitleOn());
                 controls.setResumeNote(player.resumedFromMs() > 0
-                        ? "已从 " + WatchProgress.timeText(player.resumedFromMs()) + " 继续" : "");
+                        ? L.t("已从 ") + WatchProgress.timeText(player.resumedFromMs()) + L.t(" 继续") : "");
             }
             // 切下一集/上一集时控制台只刷新了片名：儿童模式的「第 k / N 集」也要跟着换
             if (kidMode) controls.setNotice(dualStateLine());
         }
         if (screen != null) screen.setNowPlaying(title);
         if (dualMode && dualTarget == 0 && dualView != null) {
-            dualView.setTitle("上屏 A · " + title);   // 面板切到 A 时，显示上屏的片
+            dualView.setTitle(L.t("上屏 A · ") + title);   // 面板切到 A 时，显示上屏的片
             dualView.setBInfo(durationMs);
             syncDualExtras();
         }
@@ -6660,15 +6660,15 @@ public class MainActivity extends Activity
         if (controls != null) controls.setPlaying(isPlaying);
         if (stageView != null && player != null) {
             stageView.flashInfo(player.currentTitle(), player.position(), player.duration(), isPlaying,
-                    kidMode ? "儿童模式" : (dualMode ? "双源" : "上屏 A"));
+                    kidMode ? L.t("儿童模式") : (dualMode ? L.t("双源") : L.t("上屏 A")));
         }
         if (dualMode && dualTarget == 0 && dualView != null) dualView.setPlaying(isPlaying);
     }
 
     public void onState(String text) {
         if (controls != null) controls.setStateText(text);
-        if (text != null && text.startsWith("上屏放不了")) {
-            Toast.makeText(dlgCtx(), "上屏放不了这部 4K：下屏正在放 4K，本机同时只能解一路", Toast.LENGTH_LONG).show();
+        if (text != null && text.startsWith(L.t("上屏放不了"))) {
+            Toast.makeText(dlgCtx(), L.t("上屏放不了这部 4K：下屏正在放 4K，本机同时只能解一路"), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -6751,14 +6751,14 @@ public class MainActivity extends Activity
     /** 卷名：内部存储 / TF 卡（多张外置卡时编号）。 */
     private String volumeLabel(File vol) {
         if (vol == null) return "";
-        if (isInternalVolume(vol)) return "内部存储";
+        if (isInternalVolume(vol)) return L.t("内部存储");
         List<File> vs = storageVolumes();
         int idx = 0, total = 0;
         for (int i = 1; i < vs.size(); i++) {
             total++;
             if (canon(vs.get(i)).equals(canon(vol))) idx = total;
         }
-        return total > 1 ? "TF 卡 " + Math.max(1, idx) : "TF 卡";
+        return total > 1 ? L.t("TF 卡 ") + Math.max(1, idx) : L.t("TF 卡");
     }
 
     private String volumeSub(File vol) {
@@ -6766,11 +6766,11 @@ public class MainActivity extends Activity
             android.os.StatFs sf = new android.os.StatFs(vol.getAbsolutePath());
             long total = sf.getTotalBytes();
             if (total > 0) {
-                return "可用 " + mb(sf.getAvailableBytes()) + " / 共 " + mb(total) + " ›";
+                return L.t("可用 ") + mb(sf.getAvailableBytes()) + L.t(" / 共 ") + mb(total) + " ›";
             }
         } catch (Throwable ignored) {
         }
-        return "存储卡 ›";
+        return L.t("存储卡 ›");
     }
 
     /** 「选存储」页与选儿童文件夹页共用的卷列表行。 */
@@ -6781,7 +6781,7 @@ public class MainActivity extends Activity
             rows.add(r);
         }
         if (rows.isEmpty()) {
-            ListScreen.Row r = new ListScreen.Row("", "没有可用的存储", "检查存储卡是否插好", null);
+            ListScreen.Row r = new ListScreen.Row("", L.t("没有可用的存储"), L.t("检查存储卡是否插好"), null);
             r.dim = true;
             rows.add(r);
         }
@@ -6791,11 +6791,11 @@ public class MainActivity extends Activity
     private void openStorageRoot() {
         List<File> vols = storageVolumes();
         if (vols.isEmpty()) {
-            toast("没有可用的存储");
+            toast(L.t("没有可用的存储"));
             return;
         }
         if (vols.size() == 1) {
-            toast("未检测到 TF 卡，已进入内部存储");
+            toast(L.t("未检测到 TF 卡，已进入内部存储"));
             openDir(vols.get(0));
             return;
         }

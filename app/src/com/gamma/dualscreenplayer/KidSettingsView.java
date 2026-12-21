@@ -55,10 +55,10 @@ public class KidSettingsView extends View {
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private int focus = 0;
-    private static final String DEF_PILL = "家长设置";
-    private static final String DEF_TITLE = "儿童守护 · 家长设置";
-    private static final String DEF_SUB = "改片单、改时长、改密码都在这里 · 需要家长密码";
-    private static final String DEF_HINT = "↑↓ 选择 · ←→ 调整 · A 确认 · B 关闭";
+    private static final String DEF_PILL = L.t("家长设置");
+    private static final String DEF_TITLE = L.t("儿童守护 · 家长设置");
+    private static final String DEF_SUB = L.t("改片单、改时长、改密码都在这里 · 需要家长密码");
+    private static final String DEF_HINT = L.t("↑↓ 选择 · ←→ 调整 · A 确认 · B 关闭");
     private String hPill = DEF_PILL;
     private String hTitle = DEF_TITLE;
     private String hSub = DEF_SUB;

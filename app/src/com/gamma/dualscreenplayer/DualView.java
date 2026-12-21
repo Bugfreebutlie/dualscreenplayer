@@ -276,7 +276,7 @@ public class DualView extends FrameLayout {
         wrap.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
-        quickTargetBtn = btn("◉ 控 B ▸", 11.5f, Theme.DUAL_BTN, 18f, new OnClickListener() {
+        quickTargetBtn = btn(L.t("◉ 控 B ▸"), 11.5f, Theme.DUAL_BTN, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onTargetToggle(); }
         });
         row.addView(quickTargetBtn, lpW(1.05f, 0, 3));
@@ -306,7 +306,7 @@ public class DualView extends FrameLayout {
         });
         row.addView(quickNext, lpW(1f, 3, 3));
 
-        quickMore = btn("☰ 面板", 11.5f, Ui.BTN, 18f, new OnClickListener() {
+        quickMore = btn(L.t("☰ 面板"), 11.5f, Ui.BTN, 18f, new OnClickListener() {
             public void onClick(View v) { setPanelOpen(true); }
         });
         row.addView(quickMore, lpW(0.95f, 3, 0));
@@ -319,17 +319,17 @@ public class DualView extends FrameLayout {
         wrap.addView(row2, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
-        quickRestart = btn("↺ 从头", 12.5f, Ui.BTN_SOFT, 16f, new OnClickListener() {
+        quickRestart = btn(L.t("↺ 从头"), 12.5f, Ui.BTN_SOFT, 16f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPanelRestart(); }
         });
         row2.addView(quickRestart, lpW(1f, 0, 4));
 
-        quickSpeed = btn("1.0× 倍速", 12.5f, Ui.BTN_SOFT, 16f, new OnClickListener() {
+        quickSpeed = btn(L.t("1.0× 倍速"), 12.5f, Ui.BTN_SOFT, 16f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPanelSpeedCycle(); }
         });
         row2.addView(quickSpeed, lpW(1f, 4, 4));
 
-        quickSub = btn("字幕 · 无文件", 12.5f, Ui.BTN_SOFT, 16f, new OnClickListener() {
+        quickSub = btn(L.t("字幕 · 无文件"), 12.5f, Ui.BTN_SOFT, 16f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPanelSubtitleToggle(); }
         });
         row2.addView(quickSub, lpW(1f, 4, 0));
@@ -564,7 +564,7 @@ public class DualView extends FrameLayout {
     /** 只更新「按键作用屏」的显示（不动画、不弹提示）：快捷条胶囊 + 左上胶囊 + 面板模式条同步。 */
     public void setTarget(boolean isB) {
         targetB = isB;
-        String t = isB ? "◉ 按键作用：下屏 B" : "◉ 按键作用：上屏 A";
+        String t = isB ? L.t("◉ 按键作用：下屏 B") : L.t("◉ 按键作用：上屏 A");
         int fg = isB ? Theme.GREEN_LT : Theme.DUAL_BLUE_TXT;
         int bg = isB ? Theme.GREEN_A : Theme.CARD_SEL_A;
         int line = isB ? Theme.GREEN : Theme.BLUE;
@@ -575,13 +575,13 @@ public class DualView extends FrameLayout {
             chipBtn.setBackgroundTintList(null);
         }
         if (quickTargetBtn != null) {
-            quickTargetBtn.setText(isB ? "◉ 控 B ▸" : "◉ 控 A ▸");
+            quickTargetBtn.setText(isB ? L.t("◉ 控 B ▸") : L.t("◉ 控 A ▸"));
             quickTargetBtn.setTextColor(fg);
             quickTargetBtn.setBackground(Ui.press(bg, line, dp(1.6f), dp(18)));
             quickTargetBtn.setBackgroundTintList(null);
         }
         if (targetBtn != null) {
-            targetBtn.setText(isB ? "◉ 控：下屏 B ▸" : "◉ 控：上屏 A ▸");
+            targetBtn.setText(isB ? L.t("◉ 控：下屏 B ▸") : L.t("◉ 控：上屏 A ▸"));
             targetBtn.setTextColor(fg);
             targetBtn.setBackground(Ui.press(bg, line, dp(2f), dp(18)));
             targetBtn.setBackgroundTintList(null);
@@ -626,7 +626,7 @@ public class DualView extends FrameLayout {
                         }
                     }).start();
         }
-        showBanner(isB ? "按键现在控：下屏 B" : "按键现在控：上屏 A", 1300);
+        showBanner(isB ? L.t("按键现在控：下屏 B") : L.t("按键现在控：上屏 A"), 1300);
     }
 
     /* ================= 完整面板 ================= */
@@ -644,7 +644,7 @@ public class DualView extends FrameLayout {
         bar.addView(head, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
-        targetBtn = btn("◉ 控：下屏 B ▸", 12f, Theme.DUAL_BTN, 18f, new OnClickListener() {
+        targetBtn = btn(L.t("◉ 控：下屏 B ▸"), 12f, Theme.DUAL_BTN, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onTargetToggle(); }
         });
         targetBtn.setTextColor(Theme.GREEN_LT);
@@ -659,7 +659,7 @@ public class DualView extends FrameLayout {
         titleView.setPadding(dp(4), 0, dp(4), 0);
         head.addView(titleView, lpW(2.1f, 0, 0));
 
-        collapseBtn = btn("▽ 收起", 12.5f, Ui.BTN, 18f, new OnClickListener() {
+        collapseBtn = btn(L.t("▽ 收起"), 12.5f, Ui.BTN, 18f, new OnClickListener() {
             public void onClick(View v) { setPanelOpen(false); }
         });
         head.addView(collapseBtn, lpW(0.66f, 6, 0));
@@ -725,7 +725,7 @@ public class DualView extends FrameLayout {
         gLp.topMargin = dp(8);
         bar.addView(gadgetRow, gLp);
 
-        brightSlider = new GadgetSlider(getContext(), SCALE, "亮度", 5, 100, 5);
+        brightSlider = new GadgetSlider(getContext(), SCALE, L.t("亮度"), 5, 100, 5);
         brightSlider.setValue(60);
         brightSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -742,7 +742,7 @@ public class DualView extends FrameLayout {
         bLp.rightMargin = dp(6);
         gadgetRow.addView(brightSlider, bLp);
 
-        volSlider = new GadgetSlider(getContext(), SCALE, "音量", 0, 100, 5);
+        volSlider = new GadgetSlider(getContext(), SCALE, L.t("音量"), 0, 100, 5);
         volSlider.setValue(50);
         volSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -768,22 +768,22 @@ public class DualView extends FrameLayout {
         extraLp.topMargin = dp(8);
         bar.addView(extra, extraLp);
 
-        restartBtn = btn("↺ 从头", 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
+        restartBtn = btn(L.t("↺ 从头"), 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPanelRestart(); }
         });
         extra.addView(restartBtn, lpW(1f, 0, 5));
 
-        speedBtn = btn("1.0× 倍速", 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
+        speedBtn = btn(L.t("1.0× 倍速"), 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPanelSpeedCycle(); }
         });
         extra.addView(speedBtn, lpW(1f, 0, 5));
 
-        subBtn = btn("字幕 · 无文件", 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
+        subBtn = btn(L.t("字幕 · 无文件"), 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPanelSubtitleToggle(); }
         });
         extra.addView(subBtn, lpW(1f, 0, 5));
 
-        helpBtn = btn("☰ 说明", 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
+        helpBtn = btn(L.t("☰ 说明"), 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onHelp(); }
         });
         extra.addView(helpBtn, lpW(0.82f, 0, 0));
@@ -797,33 +797,33 @@ public class DualView extends FrameLayout {
         footLp.topMargin = dp(8);
         bar.addView(foot, footLp);
 
-        swapBtn = btn("⇄ 对调", 12.5f, Ui.BTN, 18f, new OnClickListener() {
+        swapBtn = btn(L.t("⇄ 对调"), 12.5f, Ui.BTN, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onSwapScreens(); }
         });
         foot.addView(swapBtn, lpW(0.72f, 0, 5));
 
-        audioView = btn("🔊 音源：上屏 A", 11.5f, Ui.BTN, 18f, new OnClickListener() {
+        audioView = btn(L.t("🔊 音源：上屏 A"), 11.5f, Ui.BTN, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onAudioCycle(); }
         });
         foot.addView(audioView, lpW(1.12f, 0, 5));
 
-        pickBtn = btn("≡ 换片", 12.5f, Theme.BTN_TEAL, 18f, new OnClickListener() {
+        pickBtn = btn(L.t("≡ 换片"), 12.5f, Theme.BTN_TEAL, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onPickB(); }
         });
         foot.addView(pickBtn, lpW(0.9f, 0, 5));
 
-        exitDualBtn = btn("退出双屏（上屏继续）", 12f, Ui.BTN_PRIMARY, 18f, new OnClickListener() {
+        exitDualBtn = btn(L.t("退出双屏（上屏继续）"), 12f, Ui.BTN_PRIMARY, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onExitDual(); }
         });
         foot.addView(exitDualBtn, lpW(1.25f, 0, 5));
 
-        stopBtn = btn("■ 停止", 12.5f, Ui.BTN_DANGER, 18f, new OnClickListener() {
+        stopBtn = btn(L.t("■ 停止"), 12.5f, Ui.BTN_DANGER, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onStopAll(); }
         });
         foot.addView(stopBtn, lpW(0.82f, 0, 0));
 
         buildNavRows();
-        titleView.setText("下屏 B");
+        titleView.setText(L.t("下屏 B"));
         return bar;
     }
 
@@ -994,21 +994,21 @@ public class DualView extends FrameLayout {
     }
 
     public void setAudio(String s) {
-        if (audioView != null) audioView.setText("🔊 音源：" + s);
+        if (audioView != null) audioView.setText(L.t("🔊 音源：") + s);
     }
 
     /** 倍速按钮文字（与单屏控制台一致：1.0× 倍速 / 1.25× 倍速 …）。 */
     public void setSpeedLabel(float v) {
         String t = Math.abs(v - Math.round(v)) < 0.01f
                 ? String.valueOf((int) Math.round(v)) : String.valueOf(v);
-        String label = t + "× 倍速";
+        String label = t + L.t("× 倍速");
         if (speedBtn != null) speedBtn.setText(label);
         if (quickSpeed != null) quickSpeed.setText(label);
     }
 
     /** 字幕按钮状态（与单屏控制台一致）：无文件 / 开 / 关。 */
     public void setSubtitleState(boolean has, boolean on) {
-        String label = !has ? "字幕 · 无文件" : (on ? "字幕 · 开" : "字幕 · 关");
+        String label = !has ? L.t("字幕 · 无文件") : (on ? L.t("字幕 · 开") : L.t("字幕 · 关"));
         if (subBtn != null) subBtn.setText(label);
         if (quickSub != null) quickSub.setText(label);
     }

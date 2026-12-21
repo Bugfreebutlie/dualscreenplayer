@@ -65,7 +65,7 @@ public class KidPinView extends LinearLayout {
 
     private void build() {
         titleView = new TextView(getContext());
-        titleView.setText("家长密码");
+        titleView.setText(L.t("家长密码"));
         titleView.setTextColor(Ui.TXT);
         titleView.setTextSize(24);
         titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -73,7 +73,7 @@ public class KidPinView extends LinearLayout {
         addView(titleView, new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 
         subView = new TextView(getContext());
-        subView.setText("输入 4 位数字密码");
+        subView.setText(L.t("输入 4 位数字密码"));
         subView.setTextColor(Ui.TXT_SUB);
         subView.setTextSize(13);
         subView.setGravity(Gravity.CENTER);
@@ -156,7 +156,7 @@ public class KidPinView extends LinearLayout {
 
         // ---- 底部提示 ----
         TextView hint = new TextView(getContext());
-        hint.setText("方向键循环选键 · A 确认 · B 取消");
+        hint.setText(L.t("方向键循环选键 · A 确认 · B 取消"));
         hint.setTextColor(Ui.TXT_SUB);
         hint.setTextSize(12);
         hint.setGravity(Gravity.CENTER);
@@ -209,7 +209,7 @@ public class KidPinView extends LinearLayout {
             if (input.length() == 4) {
                 if (listener != null) listener.onPin(input.toString());
             } else {
-                showError("请输入 4 位密码");
+                showError(L.t("请输入 4 位密码"));
             }
             return;
         }
@@ -280,6 +280,6 @@ public class KidPinView extends LinearLayout {
 
     /** 取消键提示用（MainActivity 统一显示 Toast，这里只提供文案）。 */
     public static String cancelHint() {
-        return "儿童模式已取消";
+        return L.t("儿童模式已取消");
     }
 }

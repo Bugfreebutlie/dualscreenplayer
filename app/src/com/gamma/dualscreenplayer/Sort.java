@@ -23,13 +23,13 @@ public class Sort {
 
     /** 文件夹浏览可选（没有「手动」）。 */
     public static final String[] NAMES_DIR = {
-            "名称 / 集数 ↑", "名称 / 集数 ↓", "时间 新→旧", "时间 旧→新", "大小 大→小", "大小 小→大"
+            L.t("名称 / 集数 ↑"), L.t("名称 / 集数 ↓"), L.t("时间 新→旧"), L.t("时间 旧→新"), L.t("大小 大→小"), L.t("大小 小→大")
     };
 
     /** 片单可选。 */
     public static final String[] NAMES_LIST = {
-            "名称 / 集数 ↑", "名称 / 集数 ↓", "时间 新→旧", "时间 旧→新",
-            "大小 大→小", "大小 小→大", "手动顺序（编辑里 ↑↓ 调）"
+            L.t("名称 / 集数 ↑"), L.t("名称 / 集数 ↓"), L.t("时间 新→旧"), L.t("时间 旧→新"),
+            L.t("大小 大→小"), L.t("大小 小→大"), L.t("手动顺序（编辑里 ↑↓ 调）")
     };
 
     public static String nameOf(int mode, boolean list) {

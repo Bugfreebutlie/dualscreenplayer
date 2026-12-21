@@ -102,7 +102,7 @@ public class KidHomeView extends View {
     private final RectF setRect = new RectF();
 
     private String folderName = "";
-    private String chip = "今日不限时";
+    private String chip = L.t("今日不限时");
     private String signature = "";
     private int loadGen = 0;
     private boolean loading = false;
@@ -349,7 +349,7 @@ public class KidHomeView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.GREEN_TXT);
-        String pill = "儿童守护";
+        String pill = L.t("儿童守护");
         float pw = tp.measureText(pill) + dp(24);
         r.set(x, top, x + pw, top + rowH);
         p.setColor(0xFF274C47);
@@ -383,8 +383,8 @@ public class KidHomeView extends View {
         right = r2.left - dp(8);
 
         if (!chip.isEmpty()) {
-            boolean warn = chip.contains("用完") || chip.startsWith("不到");
-            boolean off = chip.contains("不限时") || chip.contains("解除");
+            boolean warn = chip.startsWith(L.t("今日时间已用完"));
+            boolean off = chip.startsWith(L.t("今日不限时"));
             int bg = warn ? 0xFF5A2F38 : (off ? 0xFF2C3B50 : 0xFF2D4663);
             int fg = warn ? Theme.DANGER_TXT_LT : (off ? Theme.TXT_SUB : Theme.ACCENT_TXT);
             int line = warn ? 0xFF7A4650 : (off ? 0xFF3E5068 : 0xFF4A729F);
@@ -408,13 +408,13 @@ public class KidHomeView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(24));
         tp.setColor(Theme.TXT);
-        canvas.drawText("今天看什么？", x, top + dp(54), tp);
+        canvas.drawText(L.t("今天看什么？"), x, top + dp(54), tp);
 
         // ---- 副标题：文件夹 + 数量 ----
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12.5f));
         tp.setColor(Theme.TXT_SUB);
-        String sub = (folderName.isEmpty() ? "儿童文件夹" : folderName) + " · " + items.size() + " 部动画";
+        String sub = (folderName.isEmpty() ? L.t("儿童文件夹") : folderName) + " · " + items.size() + L.t(" 部动画");
         canvas.drawText(ellipsize(sub, w - x * 2), x, top + dp(73), tp);
 
         // ---- 时间计划条（每日时长 / 可看时段 / 连续休息，一眼看清今天的安排）----
@@ -441,15 +441,15 @@ public class KidHomeView extends View {
         int usedMin = KidMode.usedTodaySec(c) / 60;
         String s1;
         if (KidMode.todayFree(c)) {
-            s1 = "今日已解除限制";
+            s1 = L.t("今日已解除限制");
         } else if (daily > 0) {
-            s1 = "每日 " + daily + " 分钟 · 已看 " + usedMin + " 分钟";
+            s1 = L.t("每日 ") + daily + L.t(" 分钟 · 已看 ") + usedMin + L.t(" 分钟");
         } else {
-            s1 = "每日时长 不限";
+            s1 = L.t("每日时长 不限");
         }
         String wl = KidMode.windowLabel(c);
-        String s2 = wl.isEmpty() ? "可看时段 全天" : "可看时段 " + wl;
-        String s3 = "连续看 " + KidMode.restMin(c) + " 分钟 · 休息 20 秒";
+        String s2 = wl.isEmpty() ? L.t("可看时段 全天") : L.t("可看时段 ") + wl;
+        String s3 = L.t("连续看 ") + KidMode.restMin(c) + L.t(" 分钟 · 休息 20 秒");
 
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         float inner = sw - dp(28);
@@ -626,20 +626,20 @@ public class KidHomeView extends View {
         tp.setTextSize(dp(22));
         tp.setColor(Theme.TXT);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("还没有动画片", cx, cy + dp(30), tp);
+        canvas.drawText(L.t("还没有动画片"), cx, cy + dp(30), tp);
 
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(13));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText("请家长把视频放进儿童文件夹：", cx, cy + dp(58), tp);
+        canvas.drawText(L.t("请家长把视频放进儿童文件夹："), cx, cy + dp(58), tp);
         String path = KidMode.dirPath(getContext());
-        if (path == null || path.isEmpty()) path = "（还没设置文件夹）";
+        if (path == null || path.isEmpty()) path = L.t("（还没设置文件夹）");
         tp.setColor(Theme.ACCENT_TXT);
         tp.setTextSize(dp(12.5f));
         canvas.drawText(ellipsize(path, w - dp(80)), cx, cy + dp(80), tp);
         tp.setColor(Theme.TXT_DIM);
         tp.setTextSize(dp(12));
-        canvas.drawText("放好后回到这里会自动出现", cx, cy + dp(104), tp);
+        canvas.drawText(L.t("放好后回到这里会自动出现"), cx, cy + dp(104), tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
 
@@ -648,10 +648,10 @@ public class KidHomeView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_DIM);
-        canvas.drawText("共 " + items.size() + " 部", marginX(), baseY, tp);
+        canvas.drawText(L.t("共 ") + items.size() + L.t(" 部"), marginX(), baseY, tp);
 
         // 右下：R2 家长设置按钮（可选择会弹家长密码）
-        String setTxt = "R2 家长设置";
+        String setTxt = L.t("R2 家长设置");
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(11.5f));
         float tw = tp.measureText(setTxt);
@@ -672,7 +672,7 @@ public class KidHomeView extends View {
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_SUB);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("方向键选择 · A 播放 · B 返回", w / 2f - dp(6), baseY, tp);
+        canvas.drawText(L.t("方向键选择 · A 播放 · B 返回"), w / 2f - dp(6), baseY, tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
 

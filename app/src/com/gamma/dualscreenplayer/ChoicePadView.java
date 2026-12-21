@@ -148,7 +148,7 @@ public class ChoicePadView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(11.5f));
         tp.setColor(Theme.ACCENT_TXT);
-        String pill = "选择";
+        String pill = L.t("选择");
         float pw = tp.measureText(pill) + dp(22), ph = dp(22);
         r.set(x, dp(14), x + pw, dp(14) + ph);
         p.setColor(0xFF2A3E59);
@@ -163,7 +163,7 @@ public class ChoicePadView extends View {
         canvas.drawText(ellipsize(title, w - 2 * x), x, dp(60), tp);
 
         // 副标题 / 操作提示
-        String s = (sub == null || sub.isEmpty()) ? "↑↓ 选择 · A 确认 · B 取消" : sub;
+        String s = (sub == null || sub.isEmpty()) ? L.t("↑↓ 选择 · A 确认 · B 取消") : sub;
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(11.5f));
         tp.setColor(Theme.TXT_SUB);

@@ -113,7 +113,7 @@ public class ListScreen extends LinearLayout {
         bar.setBackgroundColor(Ui.BAR);
         bar.setPadding(dp(14), dp(10), dp(14), dp(10));
 
-        backBtn = makeButton("⬆ 上级", 16);
+        backBtn = makeButton(L.t("⬆ 上级"), 16);
         backBtn.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
                 if (listener != null) listener.onBack();
@@ -180,7 +180,7 @@ public class ListScreen extends LinearLayout {
         nowBar.addView(nowText, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView toCtl = new TextView(getContext());
-        toCtl.setText("控制台 ›");
+        toCtl.setText(L.t("控制台 ›"));
         toCtl.setTextColor(Theme.ACCENT);
         toCtl.setTextSize(14);
         nowBar.addView(toCtl, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -326,7 +326,7 @@ public class ListScreen extends LinearLayout {
             nowBar.setVisibility(View.GONE);
         } else {
             nowBar.setVisibility(View.VISIBLE);
-            nowText.setText("▶ 正在播放：" + title);
+            nowText.setText(L.t("▶ 正在播放：") + title);
         }
     }
 

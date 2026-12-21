@@ -3,7 +3,7 @@
 专为 **双屏安卓掌机** 做的本地视频播放器：**上屏看片，下屏选片与控制**，两块屏各干各的。
 
 - 包名：`com.gamma.dualscreenplayer`
-- 当前版本：**v1.94（versionCode 97）**
+- 当前版本：**v1.95（versionCode 98）**
 - 实测设备：Retroid Pocket Duo Lite / GammaOS（小雕：上屏 1920×1080 `display 0` + 下屏 1280×960 `display 1`；中雕：副屏 `displayId=2`）
 
 ## 功能
@@ -18,6 +18,12 @@
 - **存储浏览**：顶栏存储入口，内部存储 / TF 卡，目录 / 视频数 / 剩余空间，`＋ 存为列表`。
 - **帮助页**：完整键位说明按场景分组、上下滚动。
 - **防截屏**：两屏窗口均设 `FLAG_SECURE`。
+
+## 语言（中 / 英自动）
+
+- 界面语言按系统地区语言自动识别：系统语言为中文（`zh-*`）时显示中文；其它语言自动显示英文。
+- 全部界面文案通过 `L.t("中文原文")` 取词，词表集中在 `app/src/com/gamma/dualscreenplayer/L.java`；无需 Android `res` 多语言资源。
+- 字幕语言评分、排序等内部判断保留语言无关逻辑，不随界面语言变化。
 
 ## 按键
 
@@ -70,20 +76,22 @@ app/
     FolderPlaylists.java  文件夹片单
     WatchProgress.java    续播进度
     HelpView.java         按键说明
+    L.java                界面语言（中 / 英自动识别 + 词表）
     Theme.java / Ui.java  配色与通用 UI
     Nano.java / AudioRouting.java / SeekCard.java / QuitConfirm.java / DiscView.java / GadgetSlider.java / ChoicePadView.java / Sort.java / Library.java / SecondPlayer.java
 build_player.sh           构建脚本
 release/
-  双览播放器-v1.94.apk
-  双览播放器-v1.94-测试记录.txt
+  双览播放器-v1.95.apk
+  双览播放器-v1.95-测试记录.txt
 ```
 
 ## 版本与测试
 
+- **v1.95（vc98）**：界面中 / 英自动识别——系统语言为中文时保持中文，其它语言自动切英文；`L.java` 收录 729 条界面文案英译。改动仅文案层，播放 / 双屏 / 儿童守护逻辑不变。
 - **v1.94（vc97）**：片单匣编辑态按键打通——`ShelfView.navInner` 先判断 `selMode` 走多选按键；删除确认统一走 `showChoiceDialog`（原生 `AlertDialog` 不接收物理键）；编辑态 `A` 勾选 / `X` 移除（已勾 = 批量确认，未勾 = 单删当前集）；`Y / MENU` 进出编辑。详细真机验证见 `release/双览播放器-v1.94-测试记录.txt`。
-- 历史测试记录（v1.68–v1.94 及各版本说明）在工作区 `release/*-测试记录.txt`。
+- 历史测试记录（v1.68–v1.95 及各版本说明）在工作区 `release/*-测试记录.txt`。
 
-APK（v1.94）MD5：`76c19e3ca9a9997d6809524b35ea98da`
+APK（v1.95）MD5：`91aca5a2fb9b3fd582a71f2f8d5f9634`
 
 > 个人自用项目，仅在两台双屏掌机上实测；不同机型副屏的 `displayId` / 分辨率差异请自行适配。APK 为 debug 签名。
 

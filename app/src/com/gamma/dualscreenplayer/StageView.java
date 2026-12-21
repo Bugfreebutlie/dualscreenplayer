@@ -107,7 +107,7 @@ public class StageView extends View {
     private final Random rabRnd = new Random();
 
     private final SimpleDateFormat clockFmt = new SimpleDateFormat("HH:mm", Locale.US);
-    private final SimpleDateFormat dateFmt = new SimpleDateFormat("M月d日 EEEE", Locale.CHINA);
+    private final SimpleDateFormat dateFmt = new SimpleDateFormat(L.t("M月d日 EEEE"), Locale.CHINA);
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -329,7 +329,7 @@ public class StageView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(s(25, h));
         tp.setColor(Theme.ACCENT);
-        canvas.drawText("双 览   ·   D U A L   S C R E E N", left, h * 0.200f, tp);
+        canvas.drawText(L.t("双 览   ·   D U A L   S C R E E N"), left, h * 0.200f, tp);
         p.setShader(new LinearGradient(left, 0, left + w * 0.24f, 0,
                 Theme.ACCENT, 0x008AD6FF, Shader.TileMode.CLAMP));
         canvas.drawRect(left, h * 0.222f, left + w * 0.24f, h * 0.222f + Math.max(2f, s(2, h)), p);
@@ -375,7 +375,7 @@ public class StageView extends View {
         float dateW = tp.measureText(date);
 
         int pct = batteryPct();
-        String batt = pct < 0 ? "电量 --" : "电量 " + pct + "%";
+        String batt = pct < 0 ? L.t("电量 --") : L.t("电量 ") + pct + "%";
         tp.setTextSize(s(28, h));
         float bw = tp.measureText(batt) + s(62, h), bh = s(50, h);
         float bx = left + dateW + s(30, h), by = dateY - s(38, h);
@@ -406,7 +406,7 @@ public class StageView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(s(25, h));
         tp.setColor(Theme.TXT_DIM);
-        canvas.drawText("上屏看片  ·  下屏选片  ·  所见即所播", left, h * 0.945f, tp);
+        canvas.drawText(L.t("上屏看片  ·  下屏选片  ·  所见即所播"), left, h * 0.945f, tp);
 
         // 小兔子画在最上层（会从时钟/提示卡前面跑过）
         drawRabbitScene(canvas, w, h, nowUp);
@@ -797,7 +797,7 @@ public class StageView extends View {
         p.setStyle(Paint.Style.FILL);
 
         // 静帧角标
-        String tag = badge.isEmpty() ? (hasCover ? "静帧预览" : "封面预览") : badge;
+        String tag = badge.isEmpty() ? (hasCover ? L.t("静帧预览") : L.t("封面预览")) : badge;
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(s(26, h));
         float tw = tp.measureText(tag) + s(36, h);
@@ -808,7 +808,7 @@ public class StageView extends View {
         canvas.drawText(tag, r2.left + s(18, h), r2.centerY() + s(9, h), tp);
 
         // 时长角标（有就画右下）
-        if (!meta.isEmpty() && meta.startsWith("时长")) {
+        if (!meta.isEmpty() && meta.startsWith(L.t("时长"))) {
             String durText = meta.substring(2).trim();
             tp.setTextSize(s(28, h));
             float dw = tp.measureText(durText) + s(28, h);
@@ -875,7 +875,7 @@ public class StageView extends View {
             tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             tp.setTextSize(s(26, h));
             tp.setColor(Theme.TXT_DIM);
-            canvas.drawText("接下来", rx, top, tp);
+            canvas.drawText(L.t("接下来"), rx, top, tp);
             top += s(44, h);
             tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             tp.setTextSize(s(30, h));
@@ -943,7 +943,7 @@ public class StageView extends View {
         tpBold.setTextSize(h * 0.075f);
         tpBold.setColor(mode == MODE_KID_REST ? Theme.AMBER_TXT : Theme.PURPLE_TXT);
         canvas.drawText(lockTitle.isEmpty()
-                ? (mode == MODE_KID_REST ? "休息一下" : "现在不能看动画啦") : lockTitle,
+                ? (mode == MODE_KID_REST ? L.t("休息一下") : L.t("现在不能看动画啦")) : lockTitle,
                 w / 2f, h * 0.66f, tpBold);
         tpBold.setTextAlign(Paint.Align.LEFT);
 
@@ -990,7 +990,7 @@ public class StageView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(h * 0.034f);
         tp.setColor(withAlpha(Theme.TXT, alpha));
-        String state = infoPlaying ? "▶ 正在播放" : "⏸ 已暂停";
+        String state = infoPlaying ? L.t("▶ 正在播放") : L.t("⏸ 已暂停");
         String rightTag = state + (meta.isEmpty() ? "" : " · " + meta);
         tp.setTextSize(h * 0.026f);
         float tagW = tp.measureText(rightTag);

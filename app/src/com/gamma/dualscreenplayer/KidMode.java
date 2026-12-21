@@ -245,7 +245,7 @@ public final class KidMode {
 
     /** 分钟数 → "HH:MM"（1440 → 24:00；-1 → 不限）。 */
     public static String timeLabel(int min) {
-        if (min < 0) return "不限";
+        if (min < 0) return L.t("不限");
         return String.format(Locale.US, "%02d:%02d", min / 60, min % 60);
     }
 

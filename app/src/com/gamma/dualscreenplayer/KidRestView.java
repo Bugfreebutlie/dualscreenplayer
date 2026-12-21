@@ -46,7 +46,7 @@ public class KidRestView extends LinearLayout {
 
     private void build() {
         TextView title = new TextView(getContext());
-        title.setText("休息一下");
+        title.setText(L.t("休息一下"));
         title.setTextColor(Ui.TXT);
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -54,7 +54,7 @@ public class KidRestView extends LinearLayout {
         addView(title, new LayoutParams(MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         TextView sub = new TextView(getContext());
-        sub.setText("看远处 20 秒，让眼睛歇一歇");
+        sub.setText(L.t("看远处 20 秒，让眼睛歇一歇"));
         sub.setTextColor(Ui.TXT_SUB);
         sub.setTextSize(15);
         sub.setGravity(Gravity.CENTER);
@@ -84,7 +84,7 @@ public class KidRestView extends LinearLayout {
     public void start() {
         unlocked = false;
         left = KidMode.REST_COUNTDOWN_SEC;
-        msgView.setText("倒计时结束后，需要家长密码才能继续");
+        msgView.setText(L.t("倒计时结束后，需要家长密码才能继续"));
         tick();
     }
 
@@ -102,7 +102,7 @@ public class KidRestView extends LinearLayout {
             ui.postDelayed(ticker, 1000);
         } else {
             countView.setText("✓");
-            msgView.setText("按 A 输入家长密码继续观看");
+            msgView.setText(L.t("按 A 输入家长密码继续观看"));
         }
     }
 

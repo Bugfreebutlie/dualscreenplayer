@@ -115,7 +115,7 @@ public class ControlView extends LinearLayout {
     private GadgetSlider volSlider;
 
     private boolean playing = false;
-    private String stateText = "正在播放";
+    private String stateText = L.t("正在播放");
     private String nextTitle = "";
     /** v1.88：续播提示（如「已从 12:34 继续」），显示在状态行最前面。 */
     private String resumeNote = "";
@@ -197,7 +197,7 @@ public class ControlView extends LinearLayout {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         tagView = new TextView(getContext());
-        tagView.setText("正在播放 · 上屏 A");
+        tagView.setText(L.t("正在播放 · 上屏 A"));
         tagView.setTextColor(Theme.ACCENT_SUB);
         ts(tagView, 11f);
         tagView.setGravity(Gravity.CENTER);
@@ -270,7 +270,7 @@ public class ControlView extends LinearLayout {
         rowLp.topMargin = dp(10);
         addView(buttonsRow, rowLp);
 
-        prevBtn = makeTile(TileBtn.ICON_PREV, "", "上一集", 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
+        prevBtn = makeTile(TileBtn.ICON_PREV, "", L.t("上一集"), 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
                 new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onPrev();
@@ -278,7 +278,7 @@ public class ControlView extends LinearLayout {
                 });
         buttonsRow.addView(prevBtn, weightLp(1f, 5, 5));
 
-        back10 = makeTile(TileBtn.ICON_NONE, "-10s", "快退", 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
+        back10 = makeTile(TileBtn.ICON_NONE, "-10s", L.t("快退"), 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
                 new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onSkip(-10);
@@ -286,7 +286,7 @@ public class ControlView extends LinearLayout {
                 });
         buttonsRow.addView(back10, weightLp(1f, 5, 5));
 
-        playBtn = makeTile(TileBtn.ICON_PLAY, "", "播放", 16f, Ui.BTN_PRIMARY, Theme.BLUE_STROKE, 16f,
+        playBtn = makeTile(TileBtn.ICON_PLAY, "", L.t("播放"), 16f, Ui.BTN_PRIMARY, Theme.BLUE_STROKE, 16f,
                 new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onPlayPause();
@@ -294,7 +294,7 @@ public class ControlView extends LinearLayout {
                 });
         buttonsRow.addView(playBtn, weightLp(1f, 5, 5));
 
-        fwd10 = makeTile(TileBtn.ICON_NONE, "+10s", "快进", 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
+        fwd10 = makeTile(TileBtn.ICON_NONE, "+10s", L.t("快进"), 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
                 new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onSkip(10);
@@ -302,7 +302,7 @@ public class ControlView extends LinearLayout {
                 });
         buttonsRow.addView(fwd10, weightLp(1f, 5, 5));
 
-        nextBtn = makeTile(TileBtn.ICON_NEXT, "", "下一集", 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
+        nextBtn = makeTile(TileBtn.ICON_NEXT, "", L.t("下一集"), 15f, Ui.BTN_SOFT, 0xFF3C516E, 16f,
                 new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onNext();
@@ -312,7 +312,7 @@ public class ControlView extends LinearLayout {
 
         // ---- ④ 画面与声音 ----
         capView = new TextView(getContext());
-        capView.setText("画面与声音");
+        capView.setText(L.t("画面与声音"));
         capView.setTextColor(Theme.TXT_DIM);
         ts(capView, 10.5f);
         capView.setLetterSpacing(0.08f);
@@ -327,7 +327,7 @@ public class ControlView extends LinearLayout {
         blockLp.topMargin = dp(4);
         addView(gadgetRow, blockLp);
 
-        brightSlider = new GadgetSlider(getContext(), SCALE, "亮度", 5, 100, 5);
+        brightSlider = new GadgetSlider(getContext(), SCALE, L.t("亮度"), 5, 100, 5);
         brightSlider.setValue(60);
         brightSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -342,7 +342,7 @@ public class ControlView extends LinearLayout {
         bLp.rightMargin = dp(6);
         gadgetRow.addView(brightSlider, bLp);
 
-        volSlider = new GadgetSlider(getContext(), SCALE, "音量", 0, 100, 5);
+        volSlider = new GadgetSlider(getContext(), SCALE, L.t("音量"), 0, 100, 5);
         volSlider.setValue(50);
         volSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -367,7 +367,7 @@ public class ControlView extends LinearLayout {
         dualLp.topMargin = dp(6);
         addView(dualRow, dualLp);
 
-        restartBtn = makeTile(TileBtn.ICON_NONE, "↺ 从头", "", 12.5f,
+        restartBtn = makeTile(TileBtn.ICON_NONE, L.t("↺ 从头"), "", 12.5f,
                 Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onRestart();
@@ -375,7 +375,7 @@ public class ControlView extends LinearLayout {
                 });
         dualRow.addView(restartBtn, weightLp(1.0f, 0, 5));
 
-        speedBtn = makeTile(TileBtn.ICON_NONE, "1.0× 倍速", "", 12.5f,
+        speedBtn = makeTile(TileBtn.ICON_NONE, L.t("1.0× 倍速"), "", 12.5f,
                 Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onSpeedCycle();
@@ -383,7 +383,7 @@ public class ControlView extends LinearLayout {
                 });
         dualRow.addView(speedBtn, weightLp(1.08f, 5, 5));
 
-        subBtn = makeTile(TileBtn.ICON_NONE, "字幕 关", "", 12.5f,
+        subBtn = makeTile(TileBtn.ICON_NONE, L.t("字幕 关"), "", 12.5f,
                 Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onSubtitleToggle();
@@ -391,7 +391,7 @@ public class ControlView extends LinearLayout {
                 });
         dualRow.addView(subBtn, weightLp(0.98f, 5, 5));
 
-        dualBtn = makeTile(TileBtn.ICON_NONE, "▶ 双屏同放", "", 12.5f,
+        dualBtn = makeTile(TileBtn.ICON_NONE, L.t("▶ 双屏同放"), "", 12.5f,
                 Theme.BTN_TEAL, 0xFF5C8FA8, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onEnterDual();
@@ -399,7 +399,7 @@ public class ControlView extends LinearLayout {
                 });
         dualRow.addView(dualBtn, weightLp(1.32f, 5, 5));
 
-        helpBtn = makeTile(TileBtn.ICON_NONE, "☰ 说明", "", 12f,
+        helpBtn = makeTile(TileBtn.ICON_NONE, L.t("☰ 说明"), "", 12f,
                 Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onHelp();
@@ -414,7 +414,7 @@ public class ControlView extends LinearLayout {
         exitLp.topMargin = dp(8);
         addView(bottomRow, exitLp);
 
-        exitBtn = makeTile(TileBtn.ICON_NONE, "▶ 返回播放（上屏继续）", "", 15f,
+        exitBtn = makeTile(TileBtn.ICON_NONE, L.t("▶ 返回播放（上屏继续）"), "", 15f,
                 Ui.BTN_PRIMARY, Theme.BLUE_STROKE, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onExit();
@@ -422,7 +422,7 @@ public class ControlView extends LinearLayout {
                 });
         bottomRow.addView(exitBtn, weightLp(1.8f, 0, 5));
 
-        stopBtn = makeTile(TileBtn.ICON_NONE, "■ 停止", "", 13.5f,
+        stopBtn = makeTile(TileBtn.ICON_NONE, L.t("■ 停止"), "", 13.5f,
                 Ui.BTN_DANGER, Theme.DANGER_STROKE, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         if (listener != null) listener.onStopPlay();
@@ -430,7 +430,7 @@ public class ControlView extends LinearLayout {
                 });
         bottomRow.addView(stopBtn, weightLp(0.8f, 5, 5));
 
-        quitBtn = makeTile(TileBtn.ICON_NONE, "✕ 退出软件", "", 13f,
+        quitBtn = makeTile(TileBtn.ICON_NONE, L.t("✕ 退出软件"), "", 13f,
                 Theme.QUIT, QUIT_STROKE, 16f, new OnClickListener() {
                     public void onClick(View v) {
                         onQuitTap();
@@ -446,21 +446,21 @@ public class ControlView extends LinearLayout {
         if (quitArmed) {
             quitArmed = false;
             if (quitDisarm != null) ui.removeCallbacks(quitDisarm);
-            quitBtn.setLabel("✕ 退出软件", "");
+            quitBtn.setLabel(L.t("✕ 退出软件"), "");
             quitBtn.setTextColor(0xFFFFFFFF);
             if (listener != null) listener.onQuitApp();
             return;
         }
         quitArmed = true;
-        quitBtn.setLabel("再按一次 · 确认退出", "");
+        quitBtn.setLabel(L.t("再按一次 · 确认退出"), "");
         quitBtn.setTextColor(Theme.DANGER_TXT_LT3);
-        Toast.makeText(getContext(), "再按一下彻底退出软件（3 秒内有效）", Toast.LENGTH_SHORT).show();
+        Toast.makeText(getContext(), L.t("再按一下彻底退出软件（3 秒内有效）"), Toast.LENGTH_SHORT).show();
         android.util.Log.i("DualPlayer", "quit button armed");
         quitDisarm = new Runnable() {
             public void run() {
                 if (!quitArmed) return;
                 quitArmed = false;
-                quitBtn.setLabel("✕ 退出软件", "");
+                quitBtn.setLabel(L.t("✕ 退出软件"), "");
                 quitBtn.setTextColor(0xFFFFFFFF);
             }
         };
@@ -541,8 +541,8 @@ public class ControlView extends LinearLayout {
         kidMode = on;
         if (dualRow != null) dualRow.setVisibility(on ? GONE : VISIBLE);
         if (quitBtn != null) quitBtn.setVisibility(on ? GONE : VISIBLE);
-        if (exitBtn != null) exitBtn.setLabel(on ? "☰ 返回选集（继续播）" : "▶ 返回播放（上屏继续）", "");
-        if (capView != null) capView.setText(on ? "亮度与音量" : "画面与声音");
+        if (exitBtn != null) exitBtn.setLabel(on ? L.t("☰ 返回选集（继续播）") : L.t("▶ 返回播放（上屏继续）"), "");
+        if (capView != null) capView.setText(on ? L.t("亮度与音量") : L.t("画面与声音"));
         applyMetrics();
         navRow = -1;
         navCol = 0;
@@ -710,7 +710,7 @@ public class ControlView extends LinearLayout {
     public void setNotice(String text) {
         if (tagView == null) return;
         if (text == null || text.length() == 0) {
-            tagView.setText("正在播放 · 上屏 A");
+            tagView.setText(L.t("正在播放 · 上屏 A"));
             tagView.setBackground(Ui.round(Theme.TAG_BG, dp(10)));
             tagView.setTextColor(Theme.ACCENT_SUB);
         } else {
@@ -725,7 +725,7 @@ public class ControlView extends LinearLayout {
         nextTitle = next == null ? "" : next;
         if (epView != null) {
             if (total > 0 && index >= 0) {
-                epView.setText("第 " + (index + 1) + " / " + total + " 集");
+                epView.setText(L.t("第 ") + (index + 1) + " / " + total + L.t(" 集"));
                 epView.setVisibility(VISIBLE);
             } else {
                 epView.setVisibility(GONE);
@@ -745,20 +745,20 @@ public class ControlView extends LinearLayout {
             while (v.endsWith("0")) v = v.substring(0, v.length() - 1);
             if (v.endsWith(".")) v = v.substring(0, v.length() - 1);
         }
-        speedBtn.setLabel(v + "× 倍速", "");
+        speedBtn.setLabel(v + L.t("× 倍速"), "");
     }
 
     /** 字幕按钮状态：has=这一集有没有同名外挂字幕；on=字幕开/关。 */
     public void setSubtitleState(boolean has, boolean on) {
         if (subBtn == null) return;
         if (!has) {
-            subBtn.setLabel("字幕 · 无文件", "");
+            subBtn.setLabel(L.t("字幕 · 无文件"), "");
             subBtn.setTextColor(0xFF93A6BE);
         } else if (on) {
-            subBtn.setLabel("字幕 · 开", "");
+            subBtn.setLabel(L.t("字幕 · 开"), "");
             subBtn.setTextColor(0xFFFFFFFF);
         } else {
-            subBtn.setLabel("字幕 · 关", "");
+            subBtn.setLabel(L.t("字幕 · 关"), "");
             subBtn.setTextColor(0xFF93A6BE);
         }
     }
@@ -774,7 +774,7 @@ public class ControlView extends LinearLayout {
         String s = stateText == null ? "" : stateText;
         if (resumeNote != null && resumeNote.length() > 0) s = resumeNote + " · " + s;
         if (nextTitle != null && nextTitle.length() > 0) {
-            s = s + "  ·  下一集  " + nextTitle;
+            s = s + L.t("  ·  下一集  ") + nextTitle;
         }
         stateView.setText(s);
     }
@@ -809,10 +809,10 @@ public class ControlView extends LinearLayout {
 
     public void setPlaying(boolean p) {
         playing = p;
-        stateText = p ? "正在播放" : "已暂停";
+        stateText = p ? L.t("正在播放") : L.t("已暂停");
         if (playBtn != null) {
             playBtn.setIcon(p ? TileBtn.ICON_PAUSE : TileBtn.ICON_PLAY);
-            playBtn.setLabel("", p ? "暂停" : "播放");
+            playBtn.setLabel("", p ? L.t("暂停") : L.t("播放"));
         }
         refreshState();
     }

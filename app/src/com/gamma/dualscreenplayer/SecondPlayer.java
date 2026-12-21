@@ -122,7 +122,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
         hint = new TextView(c);
         hint.setTextColor(Theme.TXT_PLACEHOLDER);
         hint.setTextSize(16);
-        hint.setText("副屏：正在打开…");
+        hint.setText(L.t("副屏：正在打开…"));
         root.addView(hint, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER));
@@ -284,16 +284,16 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
                 subView.setVisibility(View.GONE);
             }
             hint.setVisibility(View.VISIBLE);
-            hint.setText("副屏无法读取：\n" + path);
+            hint.setText(L.t("副屏无法读取：\n") + path);
             if (cb != null) {
                 cb.onBInfo(f.getName(), 1);
                 cb.onBPlaying(false);        // 上一路已经 release：播放键不能还停在 ⏸
-                cb.onBState("下屏读不到：" + f.getName());
+                cb.onBState(L.t("下屏读不到：") + f.getName());
             }
             return;
         }
         hint.setVisibility(View.VISIBLE);
-        hint.setText("副屏：正在打开 " + f.getName());
+        hint.setText(L.t("副屏：正在打开 ") + f.getName());
         // 闸门：两路 4K 一定起不来（第二路解码器 configure 就卡死）。宁可这块屏明说，
         // 也不要把整个系统拖进「画面冻住、只能重启」。先判再加载字幕，被拦下的片子
         // 不该带着「字幕 · 开」的状态。
@@ -309,7 +309,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
             if (cb != null) {
                 cb.onBInfo(f.getName(), 1);
                 cb.onBPlaying(false);
-                cb.onBState("下屏已拦下：" + f.getName() + "（两路 4K）");
+                cb.onBState(L.t("下屏已拦下：") + f.getName() + L.t("（两路 4K）"));
                 cb.onBBlocked(path, blocked);
             }
             Log.w(TAG, "B blocked: " + f.getName() + " (two 4K streams)");
@@ -382,10 +382,10 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
                     if (token != prepareToken) return true;      // 已经换片，旧实例的报错忽略
                     prepared = false;
                     hint.setVisibility(View.VISIBLE);
-                    hint.setText("副屏播放出错 " + what + "/" + extra);
+                    hint.setText(L.t("副屏播放出错 ") + what + "/" + extra);
                     if (cb != null) {
                         cb.onBPlaying(false);
-                        cb.onBState("副屏出错 " + what + "/" + extra);
+                        cb.onBState(L.t("副屏出错 ") + what + "/" + extra);
                     }
                     Log.e(TAG, "B error " + what + "/" + extra);
                     return true;
@@ -399,11 +399,11 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
                 public void run() {
                     if (token != prepareToken || prepared || released || mp == null) return;
                     hint.setVisibility(View.VISIBLE);
-                    hint.setText("下屏这一路没能起来（多半是上屏在放 4K）\n"
-                            + "本机同一时刻只能硬解一路 4K\n"
-                            + "· 下屏请选 1080p / 720p；或\n"
-                            + "· 上屏先换成 1080p 再让下屏放这部");
-                    if (cb != null) cb.onBState("下屏解码超时，已停下屏");
+                    hint.setText(L.t("下屏这一路没能起来（多半是上屏在放 4K）\n")
+                            + L.t("本机同一时刻只能硬解一路 4K\n")
+                            + L.t("· 下屏请选 1080p / 720p；或\n")
+                            + L.t("· 上屏先换成 1080p 再让下屏放这部"));
+                    if (cb != null) cb.onBState(L.t("下屏解码超时，已停下屏"));
                     Log.w(TAG, "B prepare timeout (" + PREPARE_TIMEOUT_MS + "ms): " + new File(path).getName());
                     final MediaPlayer dead = mp;
                     mp = null;
@@ -418,7 +418,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
                 }
             }, PREPARE_TIMEOUT_MS);
         } catch (Exception e) {
-            hint.setText("副屏打开失败：" + e.getMessage());
+            hint.setText(L.t("副屏打开失败：") + e.getMessage());
             Log.e(TAG, "B open exception", e);
             try { p.release(); } catch (Exception ignored) {}
         }
@@ -485,7 +485,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
             hint.setText(why);
         }
         if (cb != null) {
-            cb.onBState("下屏不能放「" + new File(path).getName() + "」：上屏在放 4K，本机同时只能解一路");
+            cb.onBState(L.t("下屏不能放「") + new File(path).getName() + L.t("」：上屏在放 4K，本机同时只能解一路"));
             cb.onBBlocked(path, why);
         }
         Log.w(TAG, "B episode blocked: " + new File(path).getName());
@@ -622,7 +622,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
             }
             if (cb != null) {
                 cb.onBProgress(0, duration());
-                cb.onBState("下屏已从头播放");
+                cb.onBState(L.t("下屏已从头播放"));
             }
         } catch (Exception ignored) {}
     }

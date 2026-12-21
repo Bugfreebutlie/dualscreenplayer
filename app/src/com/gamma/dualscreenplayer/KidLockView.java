@@ -37,9 +37,9 @@ public class KidLockView extends View {
 
     private static final int FOCUS_COLOR = 0xFFF6C445;
 
-    private static final String[] CHOICE_TITLE = {"再给 10 分钟", "今天解除限制", "保持锁定"};
+    private static final String[] CHOICE_TITLE = {L.t("再给 10 分钟"), L.t("今天解除限制"), L.t("保持锁定")};
     private static final String[] CHOICE_SUB = {
-            "到时间会再次锁住", "今天不再计时、不限时段（连续休息仍在）", "回到锁屏，明天再来"
+            L.t("到时间会再次锁住"), L.t("今天不再计时、不限时段（连续休息仍在）"), L.t("回到锁屏，明天再来")
     };
 
     private final Listener listener;
@@ -49,7 +49,7 @@ public class KidLockView extends View {
 
     private int mode = MODE_LOCK;
     private int reason = 1;
-    private String title = "今天看够啦";
+    private String title = L.t("今天看够啦");
     private String sub = "";
     private String detail = "";
     private int focus = 0;
@@ -150,7 +150,7 @@ public class KidLockView extends View {
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_DIM);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("儿童守护 · 观看时间", cx, dp(44), tp);
+        canvas.drawText(L.t("儿童守护 · 观看时间"), cx, dp(44), tp);
 
         // 锁的图形
         float iy = dp(146);
@@ -200,7 +200,7 @@ public class KidLockView extends View {
         }
 
         // 底部提示按钮
-        String hint = "家长解锁 · 按 A 输入密码";
+        String hint = L.t("家长解锁 · 按 A 输入密码");
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(15));
         tp.setColor(FOCUS_COLOR);
@@ -226,11 +226,11 @@ public class KidLockView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(24));
         tp.setColor(Theme.TXT);
-        canvas.drawText("家长验证通过", cx, dp(70), tp);
+        canvas.drawText(L.t("家长验证通过"), cx, dp(70), tp);
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(13.5f));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText("这次怎么处理？", cx, dp(96), tp);
+        canvas.drawText(L.t("这次怎么处理？"), cx, dp(96), tp);
 
         float x = dp(74);
         float top = dp(126);
@@ -275,7 +275,7 @@ public class KidLockView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_DIM);
-        canvas.drawText("↑↓ 选择 · A 确认 · B 保持锁定", cx, h - dp(16), tp);
+        canvas.drawText(L.t("↑↓ 选择 · A 确认 · B 保持锁定"), cx, h - dp(16), tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
 

@@ -19,8 +19,8 @@ public class DiscView extends View {
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float angle = 0f;
-    private String label = "双览";
-    private String sub = "选择场景开始";
+    private String label = L.t("双览");
+    private String sub = L.t("选择场景开始");
     private int seed = 0;
     private boolean spinning;
 

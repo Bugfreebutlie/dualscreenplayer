@@ -110,7 +110,7 @@ public class PlayerController {
         hint = new TextView(a);
         hint.setTextColor(Theme.TXT_PLACEHOLDER);
         hint.setTextSize(15);
-        hint.setText("正在打开…");
+        hint.setText(L.t("正在打开…"));
         root.addView(hint, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER));
@@ -275,9 +275,9 @@ public class PlayerController {
                 subView.setVisibility(View.GONE);
             }
             hint.setVisibility(View.VISIBLE);
-            hint.setText("无法读取：\n" + path);
+            hint.setText(L.t("无法读取：\n") + path);
             if (callback != null) {
-                callback.onState("文件无法读取");
+                callback.onState(L.t("文件无法读取"));
                 callback.onPlayingChanged(false);   // releasePlayer 已停掉上一路，播放键要回 ▶
             }
             return;
@@ -312,10 +312,10 @@ public class PlayerController {
         }
 
         hint.setVisibility(View.VISIBLE);
-        hint.setText("正在打开 " + f.getName());
+        hint.setText(L.t("正在打开 ") + f.getName());
         if (callback != null) {
             callback.onVideoInfo(f.getName(), 1);
-            callback.onState("正在打开…");
+            callback.onState(L.t("正在打开…"));
         }
 
         player = new MediaPlayer();
@@ -326,7 +326,7 @@ public class PlayerController {
         try {
             player.setDataSource(path);
         } catch (Exception e) {
-            hint.setText("打开失败：" + e.getMessage());
+            hint.setText(L.t("打开失败：") + e.getMessage());
             Log.e(TAG, "setDataSource failed", e);
             return;
         }
@@ -366,7 +366,7 @@ public class PlayerController {
                     callback.onPlayingChanged(true);
                     callback.onProgress(resumeFromMs > 0 ? resumeFromMs : 0, dur);
                     if (resumeFromMs > 0) {
-                        callback.onState("已从 " + WatchProgress.timeText(resumeFromMs) + " 继续播放");
+                        callback.onState(L.t("已从 ") + WatchProgress.timeText(resumeFromMs) + L.t(" 继续播放"));
                     }
                 }
             }
@@ -393,9 +393,9 @@ public class PlayerController {
             public boolean onError(MediaPlayer mp, int what, int extra) {
                 Log.e(TAG, "player error what=" + what + " extra=" + extra);
                 hint.setVisibility(View.VISIBLE);
-                hint.setText("播放出错 (" + what + "/" + extra + ")");
+                hint.setText(L.t("播放出错 (") + what + "/" + extra + ")");
                 if (callback != null) {
-                    callback.onState("播放出错 " + what + "/" + extra);
+                    callback.onState(L.t("播放出错 ") + what + "/" + extra);
                     callback.onPlayingChanged(false);
                 }
                 return true;
@@ -407,7 +407,7 @@ public class PlayerController {
         try {
             player.prepareAsync();
         } catch (Exception e) {
-            hint.setText("准备失败：" + e.getMessage());
+            hint.setText(L.t("准备失败：") + e.getMessage());
             Log.e(TAG, "prepareAsync failed", e);
         }
     }
@@ -537,7 +537,7 @@ public class PlayerController {
         long dur = duration();
         if (callback != null) {
             callback.onProgress(0, dur);
-            callback.onState("已从头播放");
+            callback.onState(L.t("已从头播放"));
         }
     }
 

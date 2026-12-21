@@ -425,17 +425,17 @@ public class ShelfView extends View {
 
     private String[] ribbonLabels() {
         if (!ribbonVisible()) return new String[0];
-        String sort = sortDesc ? "名称↓" : "名称↑";
+        String sort = sortDesc ? L.t("名称↓") : L.t("名称↑");
         if (filterQuery.length() > 0) {
             // 搜索过滤态：只做「清除 / 在结果里播放 / 随机 / 排序」，左侧信息行显示命中数
-            return new String[]{"✕ 清除", "▶ 全部播放", "随机一集", sort};
+            return new String[]{L.t("✕ 清除"), L.t("▶ 全部播放"), L.t("随机一集"), sort};
         }
         boolean hasNow = nowTitle != null && nowTitle.length() > 0;
         java.util.ArrayList<String> ls = new java.util.ArrayList<String>();
-        if (hasNow) ls.add("▶ 回播放台");
-        else if (resumeLabel != null && resumeLabel.length() > 0) ls.add("▶ 继续观看");
-        ls.add("▶ 全部播放");
-        ls.add("随机一集");
+        if (hasNow) ls.add(L.t("▶ 回播放台"));
+        else if (resumeLabel != null && resumeLabel.length() > 0) ls.add(L.t("▶ 继续观看"));
+        ls.add(L.t("▶ 全部播放"));
+        ls.add(L.t("随机一集"));
         ls.add(sort);
         return ls.toArray(new String[ls.size()]);
     }
@@ -448,17 +448,17 @@ public class ShelfView extends View {
         String[] ls = ribbonLabels();
         if (idx < 0 || idx >= ls.length) return;
         String lb = ls[idx];
-        if (lb.startsWith("▶ 继续观看")) {
+        if (lb.startsWith(L.t("▶ 继续观看"))) {
             if (listener != null) listener.onResumeWatch();
-        } else if (lb.startsWith("✕ 清除")) {
+        } else if (lb.startsWith(L.t("✕ 清除"))) {
             if (listener != null) listener.onSearchClear();
-        } else if (lb.startsWith("▶ 回播放台")) {
+        } else if (lb.startsWith(L.t("▶ 回播放台"))) {
             if (listener != null) listener.onNowPlaying();
-        } else if (lb.startsWith("▶ 全部")) {
+        } else if (lb.startsWith(L.t("▶ 全部"))) {
             if (!items.isEmpty() && listener != null) listener.onPlay(railFocus, 0);
-        } else if ("随机一集".equals(lb)) {
+        } else if (L.t("随机一集").equals(lb)) {
             randomPlay();
-        } else if (lb.startsWith("名称")) {
+        } else if (lb.startsWith(L.t("名称"))) {
             toggleSort();
         }
     }
@@ -554,8 +554,8 @@ public class ShelfView extends View {
     /** 顶栏按钮文字（左 → 右）。多选时只留「全选 / 完成」。 */
     public String[] topLabels() {
         if (kidMode) return new String[0];
-        if (selMode) return new String[]{"全选", "完成"};
-        return new String[]{"存储", "☑ 多选", "🔍 搜索", "说明", "＋ 新建"};
+        if (selMode) return new String[]{L.t("全选"), L.t("完成")};
+        return new String[]{L.t("存储"), L.t("☑ 多选"), L.t("🔍 搜索"), L.t("说明"), L.t("＋ 新建")};
     }
 
     /** 按下当前顶栏落点（MENU / START / Y 用）。 */
@@ -1338,12 +1338,12 @@ public class ShelfView extends View {
         tp.setTextSize(dp(20));
         tp.setColor(Theme.TXT);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("多选片单 · 已选 " + selSet.size() + " 张", cx, cy - dp(8), tp);
+        canvas.drawText(L.t("多选片单 · 已选 ") + selSet.size() + L.t(" 张"), cx, cy - dp(8), tp);
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12.5f));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText("在左侧片单匣用 A 勾选 / 取消", cx, cy + dp(20), tp);
-        canvas.drawText("X 全选 · Y 删除选中 · B 完成", cx, cy + dp(40), tp);
+        canvas.drawText(L.t("在左侧片单匣用 A 勾选 / 取消"), cx, cy + dp(20), tp);
+        canvas.drawText(L.t("X 全选 · Y 删除选中 · B 完成"), cx, cy + dp(40), tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
 
@@ -1355,19 +1355,19 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(21));
         tp.setColor(Theme.TXT);
-        canvas.drawText(selMode ? "多选片单" : "我的列表", x, top + dp(23), tp);
+        canvas.drawText(selMode ? L.t("多选片单") : L.t("我的列表"), x, top + dp(23), tp);
 
         int total = 0;
         for (Playlist pl : playlists) total += Math.max(0, pl.count);
         String sub;
         if (selMode) {
-            sub = "已选 " + selSet.size() + " / " + playlists.size()
-                    + " 张 · A 勾选 · X 全选 · Y 删除 · B 完成";
+            sub = L.t("已选 ") + selSet.size() + " / " + playlists.size()
+                    + L.t(" 张 · A 勾选 · X 全选 · Y 删除 · B 完成");
         } else {
-            sub = playlists.size() + " 张片单 · " + total + " 部";
+            sub = playlists.size() + L.t(" 张片单 · ") + total + L.t(" 部");
             String sp = freeSpaceLine();
             if (!sp.isEmpty()) sub += " · " + sp;
-            if (nowTitle != null && nowTitle.length() > 0) sub += " · ▶ 正在播放";
+            if (nowTitle != null && nowTitle.length() > 0) sub += L.t(" · ▶ 正在播放");
         }
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
@@ -1389,8 +1389,8 @@ public class ShelfView extends View {
             topRects[i].set(r);
             boolean focus = area == AREA_TOP && tf == i;
             String lb = labels[i];
-            boolean primary = "＋ 新建".equals(lb) || "完成".equals(lb);
-            boolean multi = "☑ 多选".equals(lb) || "全选".equals(lb);
+            boolean primary = L.t("＋ 新建").equals(lb) || L.t("完成").equals(lb);
+            boolean multi = L.t("☑ 多选").equals(lb) || L.t("全选").equals(lb);
             p.setColor(primary ? 0xFF2C4763 : (multi ? 0xFF2A3F58 : 0xFF243247));
             canvas.drawRoundRect(r, ch / 2, ch / 2, p);
             p.setColor(focus ? Theme.ACCENT : (primary ? 0xFF4A729F : (multi ? 0xFF4E6D93 : 0xFF3E5068)));
@@ -1416,7 +1416,7 @@ public class ShelfView extends View {
 
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(12));
-        String pill = "儿童守护";
+        String pill = L.t("儿童守护");
         float pw = tp.measureText(pill) + dp(24);
         r.set(x, top, x + pw, top + rowH);
         p.setColor(0xFF274C47);
@@ -1449,8 +1449,8 @@ public class ShelfView extends View {
         right = r2.left - dp(8);
 
         if (!kidChip.isEmpty()) {
-            boolean warn = kidChip.contains("用完") || kidChip.startsWith("不到");
-            boolean off = kidChip.contains("不限时") || kidChip.contains("解除");
+            boolean warn = kidChip.startsWith(L.t("今日时间已用完"));
+            boolean off = kidChip.startsWith(L.t("今日不限时"));
             int bg = warn ? 0xFF5A2F38 : (off ? 0xFF2C3B50 : 0xFF2D4663);
             int fg = warn ? Theme.DANGER_TXT_LT : (off ? Theme.TXT_SUB : Theme.ACCENT_TXT);
             int line = warn ? 0xFF7A4650 : (off ? 0xFF3E5068 : 0xFF4A729F);
@@ -1472,14 +1472,14 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(24));
         tp.setColor(Theme.TXT);
-        canvas.drawText("今天看什么？", x, top + dp(54), tp);
+        canvas.drawText(L.t("今天看什么？"), x, top + dp(54), tp);
 
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12.5f));
         tp.setColor(Theme.TXT_SUB);
         String name = currentPlaylistName();
-        if (name.isEmpty()) name = "儿童片单";
-        String sub = name + " · " + items.size() + " 部动画";
+        if (name.isEmpty()) name = L.t("儿童片单");
+        String sub = name + " · " + items.size() + L.t(" 部动画");
         canvas.drawText(ellipsize(sub, w - 2 * x), x, top + dp(73), tp);
 
         drawPlanStrip(canvas, w, top + dp(82));
@@ -1504,15 +1504,15 @@ public class ShelfView extends View {
         int usedMin = KidMode.usedTodaySec(c) / 60;
         String s1;
         if (KidMode.todayFree(c)) {
-            s1 = "今日已解除限制";
+            s1 = L.t("今日已解除限制");
         } else if (daily > 0) {
-            s1 = "每日 " + daily + " 分钟 · 已看 " + usedMin + " 分钟";
+            s1 = L.t("每日 ") + daily + L.t(" 分钟 · 已看 ") + usedMin + L.t(" 分钟");
         } else {
-            s1 = "每日时长 不限";
+            s1 = L.t("每日时长 不限");
         }
         String wl = KidMode.windowLabel(c);
-        String s2 = wl.isEmpty() ? "可看时段 全天" : "可看时段 " + wl;
-        String s3 = "连续看 " + KidMode.restMin(c) + " 分钟 · 休息 20 秒";
+        String s2 = wl.isEmpty() ? L.t("可看时段 全天") : L.t("可看时段 ") + wl;
+        String s3 = L.t("连续看 ") + KidMode.restMin(c) + L.t(" 分钟 · 休息 20 秒");
 
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         float inner = sw - dp(28);
@@ -1565,12 +1565,12 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(11.5f));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText("片单匣", x0 + dp(12), y0 + dp(21), tp);
+        canvas.drawText(L.t("片单匣"), x0 + dp(12), y0 + dp(21), tp);
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(10.5f));
         tp.setColor(0xFF8FA2BC);
         tp.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText("↑↓ 换片单", x1 - dp(12), y0 + dp(21), tp);
+        canvas.drawText(L.t("↑↓ 换片单"), x1 - dp(12), y0 + dp(21), tp);
         tp.setTextAlign(Paint.Align.LEFT);
 
         canvas.save();
@@ -1596,7 +1596,7 @@ public class ShelfView extends View {
                 tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 tp.setTextSize(dp(12));
                 tp.setColor(Theme.ACCENT_TXT);
-                String t = "＋ 添加文件夹片单";
+                String t = L.t("＋ 添加文件夹片单");
                 Paint.FontMetrics fm = tp.getFontMetrics();
                 canvas.drawText(t, r.left + dp(12), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
                 continue;
@@ -1696,8 +1696,8 @@ public class ShelfView extends View {
             int totalEp = 0;
             for (Playlist pl : playlists) totalEp += Math.max(0, pl.count);
             String foot = selMode
-                    ? ("已选 " + selSet.size() + " / " + playlists.size() + " 张")
-                    : ("共 " + playlists.size() + " 张片单 · " + totalEp + " 集");
+                    ? (L.t("已选 ") + selSet.size() + " / " + playlists.size() + L.t(" 张"))
+                    : (L.t("共 ") + playlists.size() + L.t(" 张片单 · ") + totalEp + L.t(" 集"));
             canvas.drawText(ellipsize(foot, railW() - dp(24)), x0 + dp(12), fy, tp);
         }
     }
@@ -1723,9 +1723,9 @@ public class ShelfView extends View {
             r.set(right - bw, top, right, top + rh);
             ribbonRects[i].set(r);
             boolean focus = area == AREA_RIBBON && rf == i;
-            boolean primary = lb.startsWith("▶ 回播放台");
-            boolean teal = lb.startsWith("▶ 全部") || lb.startsWith("✕ 清除");
-            boolean resume = lb.startsWith("▶ 继续观看");
+            boolean primary = lb.startsWith(L.t("▶ 回播放台"));
+            boolean teal = lb.startsWith(L.t("▶ 全部")) || lb.startsWith(L.t("✕ 清除"));
+            boolean resume = lb.startsWith(L.t("▶ 继续观看"));
             int fillC = resume ? Theme.GREEN_DARK : (primary ? Theme.BTN_PRIMARY : (teal ? Theme.BTN_TEAL : 0xFF2C3F58));
             int lineC = focus ? (resume ? Theme.GREEN : Theme.ACCENT) : (resume ? Theme.GREEN_MID
                     : (primary ? Theme.BLUE_STROKE : (teal ? 0xFF5C8FA8 : 0xFF44617F)));
@@ -1747,13 +1747,13 @@ public class ShelfView extends View {
         String info;
         String plName = currentPlaylistName();
         if (filterQuery.length() > 0) {
-            info = "搜索「" + filterQuery + "」" + items.size() + "/" + allItems.size() + " · B 清除";
+            info = L.t("搜索「") + filterQuery + "」" + items.size() + "/" + allItems.size() + L.t(" · B 清除");
         } else if (nowTitle != null && nowTitle.length() > 0) {
             info = "▶ " + nowTitle;
         } else if (resumeLabel != null && resumeLabel.length() > 0) {
-            info = "上次看到 " + resumeLabel;
+            info = L.t("上次看到 ") + resumeLabel;
         } else if (!plName.isEmpty()) {
-            info = plName + " · " + items.size() + " 集";
+            info = plName + " · " + items.size() + L.t(" 集");
         } else {
             info = "";
         }
@@ -1781,7 +1781,7 @@ public class ShelfView extends View {
             File f = p != null ? new File(p) : android.os.Environment.getExternalStorageDirectory();
             android.os.StatFs sf = new android.os.StatFs(f.getAbsolutePath());
             long av = sf.getAvailableBytes(), tot = sf.getTotalBytes();
-            if (tot > 0) spaceLine = "存储可用 " + gbText(av) + " / " + gbText(tot);
+            if (tot > 0) spaceLine = L.t("存储可用 ") + gbText(av) + " / " + gbText(tot);
             else spaceLine = "";
         } catch (Throwable t) {
             spaceLine = "";
@@ -1805,42 +1805,42 @@ public class ShelfView extends View {
 
         if (railFocus >= playlists.size()) {
             drawCenterHint(canvas, gx0, gx1, gy0, gy1,
-                    "添加文件夹片单",
-                    "选一个文件夹就多一张片单",
-                    "里面的视频（含子文件夹）自动同步，不用一集一集加",
+                    L.t("添加文件夹片单"),
+                    L.t("选一个文件夹就多一张片单"),
+                    L.t("里面的视频（含子文件夹）自动同步，不用一集一集加"),
                     Theme.ACCENT_TXT);
             return;
         }
         if (loading) {
             drawCenterHint(canvas, gx0, gx1, gy0, gy1,
-                    "正在扫描…",
+                    L.t("正在扫描…"),
                     loadingText,
-                    "视频多的时候稍等几秒",
+                    L.t("视频多的时候稍等几秒"),
                     Theme.TXT_SUB);
             return;
         }
         if (items.isEmpty()) {
             if (filterQuery.length() > 0 && !allItems.isEmpty()) {
                 drawCenterHint(canvas, gx0, gx1, gy0, gy1,
-                        "没有匹配「" + filterQuery + "」的集",
-                        "按 B 清除搜索，回来看全部 " + allItems.size() + " 集",
-                        "支持片名原文 / 拼音全拼 / 首字母（如 aqjz → 安全警长）",
+                        L.t("没有匹配「") + filterQuery + L.t("」的集"),
+                        L.t("按 B 清除搜索，回来看全部 ") + allItems.size() + L.t(" 集"),
+                        L.t("支持片名原文 / 拼音全拼 / 首字母（如 aqjz → 安全警长）"),
                         Theme.ACCENT_TXT);
                 return;
             }
             String path = currentPlaylistPath();
-            if (path == null || path.isEmpty()) path = "（还没设置文件夹）";
+            if (path == null || path.isEmpty()) path = L.t("（还没设置文件夹）");
             if (kidMode) {
                 drawCenterHint(canvas, gx0, gx1, gy0, gy1,
-                        "还没有动画片",
-                        "请家长把视频放进这个文件夹：",
-                        path + "  ·  放好后回到这里会自动出现",
+                        L.t("还没有动画片"),
+                        L.t("请家长把视频放进这个文件夹："),
+                        path + L.t("  ·  放好后回到这里会自动出现"),
                         Theme.ACCENT_TXT);
             } else {
                 drawCenterHint(canvas, gx0, gx1, gy0, gy1,
-                        "这张片单还是空的",
+                        L.t("这张片单还是空的"),
                         path,
-                        "← 回片单匣换个片单 · 放视频进文件夹会自动同步",
+                        L.t("← 回片单匣换个片单 · 放视频进文件夹会自动同步"),
                         Theme.ACCENT_TXT);
             }
             return;
@@ -1899,7 +1899,7 @@ public class ShelfView extends View {
         canvas.drawRoundRect(x0 + dp(13), top + dp(14), x0 + dp(17), top + dp(32), dp(2), dp(2), p);
 
         String name = currentPlaylistName();
-        if (name.isEmpty()) name = "当前片单";
+        if (name.isEmpty()) name = L.t("当前片单");
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(12.5f));
         tp.setColor(Theme.TXT);
@@ -1909,9 +1909,9 @@ public class ShelfView extends View {
         int n = playlists.size();
         Playlist pl = railFocus < n ? playlists.get(railFocus) : null;
         if (pl != null && pl.kind == 0 && pl.path != null && !pl.path.isEmpty()) {
-            src = "文件夹片单 · " + pl.path;
+            src = L.t("文件夹片单 · ") + pl.path;
         } else {
-            src = "手动片单 · 本片单 " + items.size() + " 集";
+            src = L.t("手动片单 · 本片单 ") + items.size() + L.t(" 集");
         }
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(10.5f));
@@ -1920,8 +1920,8 @@ public class ShelfView extends View {
 
         // 右侧集数
         String cnt = filterQuery.length() > 0
-                ? items.size() + " / " + allItems.size() + " 集"
-                : items.size() + " 集";
+                ? items.size() + " / " + allItems.size() + L.t(" 集")
+                : items.size() + L.t(" 集");
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(16));
         float cw2 = tp.measureText(cnt);
@@ -1932,7 +1932,7 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(10.5f));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText("A 播放 · R2 随机一集 · L2 名称排序 · X 片单菜单",
+        canvas.drawText(L.t("A 播放 · R2 随机一集 · L2 名称排序 · X 片单菜单"),
                 x0 + dp(26), bottom - dp(12), tp);
     }
 
@@ -2113,8 +2113,8 @@ public class ShelfView extends View {
         float x = dp(16);
         float cy = barTop + barH() / 2f;
         String[][] keys = selMode
-                ? new String[][]{{"A", "勾选"}, {"X", "全选"}, {"Y", "删除选中"}, {"B", "完成"}}
-                : new String[][]{{"A", "播放"}, {"X", "菜单/删除"}, {"Y", "搜索"}, {"B", "返回"}};
+                ? new String[][]{{"A", L.t("勾选")}, {"X", L.t("全选")}, {"Y", L.t("删除选中")}, {"B", L.t("完成")}}
+                : new String[][]{{"A", L.t("播放")}, {"X", L.t("菜单/删除")}, {"Y", L.t("搜索")}, {"B", L.t("返回")}};
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(11.5f));
         for (int i = 0; i < keys.length; i++) {
@@ -2144,8 +2144,8 @@ public class ShelfView extends View {
         tp.setColor(0xFF8FA2BC);
         tp.setTextAlign(Paint.Align.RIGHT);
         String rightHint = selMode
-                ? ("已选 " + selSet.size() + " / " + playlists.size() + " 张")
-                : "← 回片单匣 · L1/R1 换片单 · R2 随机 · L2 排序";
+                ? (L.t("已选 ") + selSet.size() + " / " + playlists.size() + L.t(" 张"))
+                : L.t("← 回片单匣 · L1/R1 换片单 · R2 随机 · L2 排序");
         canvas.drawText(rightHint, w - dp(16), cy - (tp.getFontMetrics().ascent + tp.getFontMetrics().descent) / 2, tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
@@ -2155,9 +2155,9 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_DIM);
-        canvas.drawText("共 " + items.size() + " 部", dp(16), baseY, tp);
+        canvas.drawText(L.t("共 ") + items.size() + L.t(" 部"), dp(16), baseY, tp);
 
-        String setTxt = "R2 家长设置";
+        String setTxt = L.t("R2 家长设置");
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(11.5f));
         float tw = tp.measureText(setTxt);
@@ -2179,7 +2179,7 @@ public class ShelfView extends View {
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_SUB);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("方向键选片 · A 播放 · ← 回片单匣 · R2 家长设置", w / 2f - dp(10), baseY, tp);
+        canvas.drawText(L.t("方向键选片 · A 播放 · ← 回片单匣 · R2 家长设置"), w / 2f - dp(10), baseY, tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
 

@@ -79,7 +79,7 @@ public class SceneView extends LinearLayout {
         // 标题行：标题居中 + 右上角「✕ 退出软件」（普通模式才有；儿童模式退出走家长密码卡）
         FrameLayout head = new FrameLayout(getContext());
         titleView = new TextView(getContext());
-        titleView.setText("双览 · 选择场景");
+        titleView.setText(L.t("双览 · 选择场景"));
         titleView.setTextColor(Ui.TXT);
         titleView.setTextSize(21);
         titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -88,7 +88,7 @@ public class SceneView extends LinearLayout {
                 Gravity.CENTER));
 
         exitBtn = new Button(getContext());
-        exitBtn.setText("✕ 退出软件");
+        exitBtn.setText(L.t("✕ 退出软件"));
         exitBtn.setTextSize(12.5f);
         exitBtn.setTextColor(Theme.DANGER_TXT_LT);
         exitBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -100,7 +100,7 @@ public class SceneView extends LinearLayout {
         FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams((int) dp(110), (int) dp(34),
                 Gravity.END | Gravity.CENTER_VERTICAL);
         head.addView(exitBtn, elp);
-        QuitConfirm.wrap(exitBtn, "✕ 退出软件", new Runnable() {
+        QuitConfirm.wrap(exitBtn, L.t("✕ 退出软件"), new Runnable() {
             public void run() {
                 if (listener != null) listener.onQuitApp();
             }
@@ -108,7 +108,7 @@ public class SceneView extends LinearLayout {
         addView(head, new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 
         subView = new TextView(getContext());
-        subView.setText("上屏看片 · 下屏操作 · 选一个场景开始");
+        subView.setText(L.t("上屏看片 · 下屏操作 · 选一个场景开始"));
         subView.setTextColor(Ui.TXT_SUB);
         subView.setTextSize(12.5f);
         subView.setGravity(Gravity.CENTER);
@@ -125,8 +125,8 @@ public class SceneView extends LinearLayout {
         addView(row, rowLp);
 
         String[] icons = {"▶", "◈"};
-        String[] names = {"普通观看", "儿童守护"};
-        String[] descs = {"全部片单 · 完整操作", "只看儿童片单 · 护眼休息"};
+        String[] names = {L.t("普通观看"), L.t("儿童守护")};
+        String[] descs = {L.t("全部片单 · 完整操作"), L.t("只看儿童片单 · 护眼休息")};
         for (int i = 0; i < 2; i++) {
             final int idx = i;
             LinearLayout card = makeCard(icons[i], names[i], descs[i], i);
@@ -141,7 +141,7 @@ public class SceneView extends LinearLayout {
             if (i == 1) {
                 // 家长设置入口：只给大人看的一颗小文字链（点它同样要家长密码）
                 settingsLink = new TextView(getContext());
-                settingsLink.setText("⚙ 家长设置");
+                settingsLink.setText(L.t("⚙ 家长设置"));
                 settingsLink.setTextSize(11.5f);
                 settingsLink.setTextColor(Ui.ACCENT);
                 settingsLink.setGravity(Gravity.CENTER);
@@ -164,7 +164,7 @@ public class SceneView extends LinearLayout {
         }
 
         // ---- 继续观看（有续播时才显示）----
-        LinearLayout cont = makeCard("⟳", "继续观看", "", 2);
+        LinearLayout cont = makeCard("⟳", L.t("继续观看"), "", 2);
         cont.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
                 if (!hasContinue) return;
@@ -180,7 +180,7 @@ public class SceneView extends LinearLayout {
         cardNames[2] = (TextView) cont.getChildAt(1);
 
         hintView = new TextView(getContext());
-        hintView.setText("←→↑↓ 选场景 · A 进入 · 退出软件在右上角");
+        hintView.setText(L.t("←→↑↓ 选场景 · A 进入 · 退出软件在右上角"));
         hintView.setTextColor(Ui.TXT_SUB);
         hintView.setTextSize(12.5f);
         hintView.setGravity(Gravity.CENTER);
@@ -235,27 +235,27 @@ public class SceneView extends LinearLayout {
         if (exitBtn != null) exitBtn.setVisibility(kidMode ? View.GONE : View.VISIBLE);
         if (kidMode) exitHot = false;
         if (kidMode) {
-            if (titleView != null) titleView.setText("双览 · 儿童守护");
-            if (subView != null) subView.setText("退出或改设置需要家长密码");
-            if (hintView != null) hintView.setText("←→↑↓ 选卡 · A 确认 · B 返回");
-            cardNames[0].setText("退出儿童模式");
+            if (titleView != null) titleView.setText(L.t("双览 · 儿童守护"));
+            if (subView != null) subView.setText(L.t("退出或改设置需要家长密码"));
+            if (hintView != null) hintView.setText(L.t("←→↑↓ 选卡 · A 确认 · B 返回"));
+            cardNames[0].setText(L.t("退出儿童模式"));
             ((TextView) cards[0].getChildAt(0)).setText("←");
-            ((TextView) cards[0].getChildAt(2)).setText("家长密码验证后退出");
-            cardNames[1].setText("继续看动画");
-            ((TextView) cards[1].getChildAt(2)).setText("回到儿童片单继续选片");
+            ((TextView) cards[0].getChildAt(2)).setText(L.t("家长密码验证后退出"));
+            cardNames[1].setText(L.t("继续看动画"));
+            ((TextView) cards[1].getChildAt(2)).setText(L.t("回到儿童片单继续选片"));
         } else {
-            if (titleView != null) titleView.setText("双览 · 选择场景");
-            if (subView != null) subView.setText("上屏看片 · 下屏操作 · 选一个场景开始");
-            if (hintView != null) hintView.setText("←→↑↓ 选场景 · A 进入 · 退出软件在右上角");
-            cardNames[1].setText("儿童守护");
-            ((TextView) cards[1].getChildAt(2)).setText("只看儿童文件夹 · 时长管理");
-            cardNames[0].setText("普通观看");
+            if (titleView != null) titleView.setText(L.t("双览 · 选择场景"));
+            if (subView != null) subView.setText(L.t("上屏看片 · 下屏操作 · 选一个场景开始"));
+            if (hintView != null) hintView.setText(L.t("←→↑↓ 选场景 · A 进入 · 退出软件在右上角"));
+            cardNames[1].setText(L.t("儿童守护"));
+            ((TextView) cards[1].getChildAt(2)).setText(L.t("只看儿童文件夹 · 时长管理"));
+            cardNames[0].setText(L.t("普通观看"));
             ((TextView) cards[0].getChildAt(0)).setText("▶");
-            ((TextView) cards[0].getChildAt(2)).setText("全部片单 · 完整操作");
+            ((TextView) cards[0].getChildAt(2)).setText(L.t("全部片单 · 完整操作"));
         }
         cards[2].setVisibility(hasContinue ? View.VISIBLE : View.GONE);
         if (hasContinue) {
-            cardNames[2].setText("继续观看 · " + continueTitle);
+            cardNames[2].setText(L.t("继续观看 · ") + continueTitle);
         }
         if (focus == 2 && !hasContinue) focus = 0;
         paint();

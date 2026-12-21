@@ -42,7 +42,7 @@ public class SearchPadView extends View {
             "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
             "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T",
             "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3",
-            "4", "5", "6", "7", "8", "9", "退格", "清空", "确定"
+            "4", "5", "6", "7", "8", "9", L.t("退格"), L.t("清空"), L.t("确定")
     };
 
     private final Listener listener;
@@ -150,15 +150,15 @@ public class SearchPadView extends View {
     private void press(int i) {
         if (i < 0 || i >= KEYS.length) return;
         String k = KEYS[i];
-        if ("退格".equals(k)) {
+        if (L.t("退格").equals(k)) {
             backspace();
             return;
         }
-        if ("清空".equals(k)) {
+        if (L.t("清空").equals(k)) {
             clearAll();
             return;
         }
-        if ("确定".equals(k)) {
+        if (L.t("确定").equals(k)) {
             if (listener != null) listener.onConfirm(query.toString());
             return;
         }
@@ -264,7 +264,7 @@ public class SearchPadView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(11f));
         tp.setColor(Theme.ACCENT_TXT);
-        String pill = "片单搜索";
+        String pill = L.t("片单搜索");
         float pw = tp.measureText(pill) + dp(22), ph = dp(21);
         r.set(x0, dp(12), x0 + pw, dp(12) + ph);
         p.setColor(0xFF2A3E59);
@@ -275,7 +275,7 @@ public class SearchPadView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(18));
         tp.setColor(Theme.TXT);
-        String t = "在「" + title + "」里搜索";
+        String t = L.t("在「") + title + L.t("」里搜索");
         canvas.drawText(ellipsize(t, innerW), x0, dp(53), tp);
 
         // 查询框
@@ -294,7 +294,7 @@ public class SearchPadView extends View {
             tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             tp.setTextSize(dp(13.5f));
             tp.setColor(0xFF7E93AE);
-            String hold = "输入片名 / 拼音全拼 / 首字母（如 aqjz → 安全警长）";
+            String hold = L.t("输入片名 / 拼音全拼 / 首字母（如 aqjz → 安全警长）");
             Paint.FontMetrics hfm = tp.getFontMetrics();
             canvas.drawText(ellipsize(hold, innerW - dp(28)), x0 + dp(14),
                     qTop + qH / 2 - (hfm.ascent + hfm.descent) / 2, tp);
@@ -308,7 +308,7 @@ public class SearchPadView extends View {
                     qTop + qH / 2 - (qfm.ascent + qfm.descent) / 2, tp);
         }
         if (totalCount > 0) {
-            String cnt = "匹配 " + matchCount + " / " + totalCount + " 集";
+            String cnt = L.t("匹配 ") + matchCount + " / " + totalCount + L.t(" 集");
             tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             tp.setTextSize(dp(12));
             tp.setColor(matchCount > 0 ? Theme.ACCENT_TXT : 0xFF93A6BE);
@@ -334,8 +334,8 @@ public class SearchPadView extends View {
             tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             tp.setTextSize(dp(12.5f));
             tp.setColor(0xFF7E93AE);
-            String l1 = qs.isEmpty() ? "支持：中文片名 · 拼音全拼 · 拼音首字母" : "没有找到匹配「" + qs + "」的集";
-            String l2 = qs.isEmpty() ? "例：输入 anquan 或 aqjz 都能找到「安全警长…」" : "按 X 退格改一下，或按 Y 清空重输";
+            String l1 = qs.isEmpty() ? L.t("支持：中文片名 · 拼音全拼 · 拼音首字母") : L.t("没有找到匹配「") + qs + L.t("」的集");
+            String l2 = qs.isEmpty() ? L.t("例：输入 anquan 或 aqjz 都能找到「安全警长…」") : L.t("按 X 退格改一下，或按 Y 清空重输");
             Paint.FontMetrics efm = tp.getFontMetrics();
             float cyMid = (pvTop + pvBot) / 2f;
             canvas.drawText(ellipsize(l1, innerW - dp(28)), x0 + dp(14), cyMid - dp(10), tp);
@@ -359,7 +359,7 @@ public class SearchPadView extends View {
                 tp.setTextSize(dp(10.5f));
                 tp.setColor(0xFF7E93AE);
                 tp.setTextAlign(Paint.Align.RIGHT);
-                canvas.drawText("还有 " + (matchCount - preview.size()) + " 集 · 按「确定」查看全部",
+                canvas.drawText(L.t("还有 ") + (matchCount - preview.size()) + L.t(" 集 · 按「确定」查看全部"),
                         x0 + innerW - dp(14), pvBot - dp(8), tp);
                 tp.setTextAlign(Paint.Align.LEFT);
             }
@@ -372,7 +372,7 @@ public class SearchPadView extends View {
             String lab = KEYS[i];
             boolean sel = i == focus;
             boolean special = i >= 36;
-            boolean ok = "确定".equals(lab);
+            boolean ok = L.t("确定").equals(lab);
             float rad = dp(11);
             r.set(k);
             p.setColor(ok ? (sel ? 0xFF3FA377 : 0xFF2E7358) : (special ? (sel ? 0xFF3B567A : 0xFF283C58)
@@ -398,7 +398,7 @@ public class SearchPadView extends View {
         tp.setTextSize(dp(11.5f));
         tp.setColor(Theme.TXT_DIM);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("方向键 移动 · A 输入 · X 退格 · Y 清空 · B 取消",
+        canvas.drawText(L.t("方向键 移动 · A 输入 · X 退格 · Y 清空 · B 取消"),
                 w / 2f, h - dp(10), tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }

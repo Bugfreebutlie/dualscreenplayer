@@ -15,7 +15,7 @@ final class AudioRouting {
     static final int MODE_BOTH = 2;   // 两路一起出（各压到 0.6 防削波）
     static final int MODE_MUTE = 3;   // 全静音
 
-    static final String[] NAMES = {"上屏 A", "下屏 B", "两屏一起", "全部静音"};
+    static final String[] NAMES = {L.t("上屏 A"), L.t("下屏 B"), L.t("两屏一起"), L.t("全部静音")};
 
     static int mode = MODE_A;
     static PlayerController top;     // 上屏 A
