@@ -767,6 +767,14 @@ final class L {
         m.put("音源：", "Audio: ");
         m.put("音源：上屏 A（进了双源才能切）", "Audio: Top A (switchable only in dual mode)");
         m.put("音量", "Volume");
+        m.put("音量·上屏 A", "Vol · Top A");
+        m.put("音量·下屏 B", "Vol · Bottom B");
+        m.put("音量·两屏", "Vol · Both");
+        m.put("两屏", "Both");
+        m.put("音量 · ", "Volume · ");
+        m.put("副屏电量", "Bottom-screen battery");
+        m.put("下屏各页标题 / 信息卡 / 模式条 / 快捷条上常显电量百分比，每 5 秒刷新一次", "A battery percentage stays visible on every bottom-screen page (header / info card / mode bar / quick bar) and refreshes every 5 s");
+        m.put("普通机型走系统媒体音量，和机身音量键改的是同一个值；双屏各管各音量的机型（如 AYN Thor）改的是 App 内当前出声那一路的音量（上屏 A / 下屏 B / 两屏），滑块和机身音量键都直接生效，不用再进系统音量面板调下屏", "On regular devices this is system media volume — the same value as the hardware volume keys; on devices with separate per-screen volumes (e.g. AYN Thor) it adjusts the in-app volume of whichever side is currently audible (Top A / Bottom B / Both) — both the slider and the hardware volume keys work directly, with no need to open the system volume panel for the lower screen");
         m.put("音量 · 亮度", "Volume · Brightness");
         m.put("顶栏「☑ 多选」→ 左侧片单匣每行带勾选框：↑↓ 移动、A 勾选/取消（只勾一张再按 Y = 删这一张单片单）、X 全选/取消全选、Y（或 MENU/START）删除选中、B（或顶栏「完成」）退出多选；删除确认框用 ↑↓ 选、A 确认、B 取消；只删片单，文件夹和视频文件都不动", "Top bar “☑ Select” → each row in the left shelf gets a checkbox: ↑↓ move, A tick/untick (with only one ticked, Y deletes that single list), X select all / none, Y (or MENU/START) delete selected, B (or top-bar “Done”) exits multi-select; delete confirmation uses ↑↓, A confirms, B cancels; only lists are deleted, folders and video files stay untouched");
         m.put("顶栏「＋新建」：📂 文件夹片单（选一个文件夹当片单）/ 📁 从文件夹建列表（拍快照，可手动增删）/ ✚ 空列表（手动挑）", "Top bar “＋ New”: 📂 Folder list (pick a folder as a playlist) / 📁 Build list from folder (snapshot, editable) / ✚ Empty list (pick manually)");

@@ -1,0 +1,69 @@
+双览播放器 v1.96（versionCode 99）改动与校验记录
+日期：2026-12-21
+APK：release/双览播放器-v1.96.apk（md5 656b8cdc0f7485c0e3713750a7ce751e，927650 字节）
+
+【需求】
+评论区（逆水顾鱼）两条反馈，针对 AYN Thor 双屏掌机（用户无实机，按固件行为预判适配）：
+1. 「用 Thor 播放视频，音量调节是对应下屏音量，机器外置按钮和软件副屏音量调节都是对应上屏，无法调节，
+    必须用系统音量调节界面来调」→ 优化音量控制。
+2. 「能不能副屏增加个电量百分比显示」。
+另：本轮实测中发现 v1.95 一个闪退 bug，一并修复。
+
+【改动】
+一、分路音量机型（Thor 等）音量控制
+   背景：Thor 类固件把上下屏音量拆成两路——系统媒体音量（STREAM_MUSIC）控上屏，下屏单独存于
+   Settings.System.secondary_screen_volume_level（0..15）；系统音量键与 setStreamVolume 只动得到其中一路，
+   所以原版滑块 / 机身键调不到正在出声的那一路。
+   1. AudioRouting.java：
+      · 新增 splitVolume（是否分路音量机型）、topPct / botPct（上/下屏 App 内增益 0..100，默认 100）。
+      · apply()：分路机型把两路 MediaPlayer 的音量再乘 topPct / botPct；两屏同放时 0.6 系数照旧。普通机型增益恒为 1，行为与旧版一致。
+      · 新增 audibleMask()（当前出声路：1=上屏A / 2=下屏B / 3=两屏 / 0=静音）、activeMask(fallback)（静音时按当前控的屏）、
+        pctForMask / setPctForMask（两屏同放取上屏读数、同步写两路）。
+      · resetTop() 改为 mode=MODE_A; apply();（分路增益保持）。
+   2. MainActivity.java：
+      · detectSplitVolume()：System Settings 能读到 secondary_screen_volume_level(>=0)，或 Build.MODEL 含 "thor" → splitVolume=true。
+      · onCreate：探测为分路机型时读取 SharedPreferences "vol_top"/"vol_bot"（默认 100），并打日志 splitVolume=...；
+        中雕实测该设置项为 null、机型名不含 thor → 不会误判，走原系统音量路径。
+      · volumePct()/setVolumePct()：分路机型读写 App 增益（保存到 pref），不再调用 setStreamVolume（不弹系统音量面板）；
+        普通机型逻辑不变。
+      · volumeName()：滑块标题动态显示：普通机型「音量」；分路机型「音量·上屏 A」「音量·下屏 B」「音量·两屏」。
+      · handleSplitVolumeKey()：分路机型正在播放且未静音时接管 VOLUME_UP/DOWN，每档 ±5%（clamp 0..100），刷新滑块并 toast
+        「音量 · 上屏 A 65%」这类提示；无播放或全静音时返回 false，交回系统，系统音量面板照常可用。
+      · consumeSplitVolumeUp()：按键抬起也消费掉，避免系统半路再弹音量面板；BottomActivity.dispatchKeyEvent 开头转发。
+      · GadgetSlider.java 新增 setName(String)；ControlView / DualView 新增 setVolumeName(...)，音量卡标题随音源切换刷新。
+   3. L.java：新增「音量·上屏 A / 音量·下屏 B / 音量·两屏 / 两屏 / 音量 · 」等英文映射；HelpView 第 6 节改写为普通机型 / Thor 两种行为说明。
+二、副屏电量百分比
+   1. 新增 Batt.java：读 BatteryManager.BATTERY_PROPERTY_CAPACITY，失败显示「电量 --」。
+   2. 下屏各页常显：
+      · 控制台（ControlView）：信息卡右上角电量；
+      · 双屏同放（DualView）：面板模式条；
+      · 快捷条（DualView.buildQuickBar 第二排最右）；
+      · 列表页（ListScreen）：标题下小字末尾「… · 电量 88%」；
+      · 片单匣（ShelfView）：普通模式副标题末尾；儿童模式时钟胶囊左侧电量胶囊；
+      · 场景页（SceneView）：底部提示行末尾。
+   3. MainActivity.refreshBottomBattery() 统一刷新；watchTicker 每 5 秒刷一次（battTick）。
+   4. 新增 L.java 词条「电量 」「电量 --」「副屏电量」及帮助页说明；ListScreen 新增 applySub() 统一拼副标题。
+三、闪退修复（v1.95 遗留）
+   MainActivity 里业务方法 `public void onRestart()`（重播当前集，由 ControlView.Listener.onRestart 回调）
+   与 Activity 生命周期 onRestart() 同名且未调 super → 切后台再回前景 / 点列表条目触发 performRestart 时抛
+   `SuperNotCalledException: Activity MainActivity did not call through to super.onRestart()` 闪退（logcat 22:36:58 抓到）。
+   修复：业务方法改名 onRestartPlay()（接口、按钮回调、onPanelRestart 调用同步修改）。
+四、版本：build_player.sh / AndroidManifest.xml 1.95(vc98) → 1.96(vc99)。
+
+【校验（截至本记录写完时）】
+- ./build_player.sh：aapt2 compile / link、javac、d8、package、zipalign、sign 全部通过。
+- aapt2 dump badging：versionCode='99' versionName='1.96'。
+- 静态复核：
+  · 普通机型（小雕 / 中雕）：splitVolume=false → volumePct/setVolumePct/handleSplitVolumeKey/consumeSplitVolumeUp 全部走旧路径，无行为变化；
+  · 新增文案均已进 L.java 英文词表；handleSplitVolumeKey 位于儿童模式「音量键交系统」分支之前，分路机型儿童模式也可调音量；
+  · onRestartPlay 改名后全局 grep 无残留 `onRestart()` 业务调用。
+
+【尚未做：真机实测】
+- 本版写完时用户正在中雕上用天马G解压，未动设备；以下项目待设备空出后验证：
+  1. 中雕（普通机型）：安装 v1.96 → 播放、拖音量滑块、机身音量键仍走系统音量（不回归）；
+  2. 中雕：下屏控制台 / 双屏面板 / 快捷条 / 列表页 / 片单匣 / 儿童模式点头像 / 场景页 电量百分比显示、5 秒刷新；
+  3. 中雕：上屏点片单条目 / 切后台再回前景不闪退（onRestartPlay 修复）；
+  4. Thor（分路音量机型）无实机，仅静态预判：
+     - 前提：Thor 固件确实存在 Settings.System.secondary_screen_volume_level 或 Build.MODEL 含 "thor"（已查开源 ThorVolumeLink / DuoVolumeLink 的实现依据）；
+     - 若 Thor 上滑块 / 音量键调的是 App 增益但声音无变化，多半是该路系统底音量本身为 0，需先在系统音量面板把对应屏的系统音量拉起来一次；
+     - 需评论者实机反馈：是否识别为分路机型、上下屏 / 两屏同放时滑块与机身键是否都能调出声。

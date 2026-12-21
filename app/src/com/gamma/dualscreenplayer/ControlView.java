@@ -79,14 +79,15 @@ public class ControlView extends LinearLayout {
         /** 字幕按钮：开/关当前集的外挂字幕（v1.88）。 */
         void onSubtitleToggle();
 
-        /** 从头重播当前这一集（v1.88）。 */
-        void onRestart();
+        /** 从头重播当前这一集（v1.88）。v1.96 改名：原 onRestart 与 Activity 生命周期撞名，会触发 SuperNotCalledException。 */
+        void onRestartPlay();
     }
 
     private final Listener listener;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private LinearLayout headerCard;
+    private TextView battView;
     private TextView tagView;
     private TextView epView;
     private TextView titleView;
@@ -217,6 +218,19 @@ public class ControlView extends LinearLayout {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         epLp.leftMargin = dp(6);
         pillRow.addView(epView, epLp);
+
+        // v1.96：副屏常显电量百分比（信息卡状态行最右）
+        View battSp = new View(getContext());
+        pillRow.addView(battSp, new LayoutParams(0, 1, 1f));
+        battView = new TextView(getContext());
+        battView.setTextColor(Theme.TXT_SUB);
+        ts(battView, 10.5f);
+        battView.setGravity(Gravity.CENTER);
+        battView.setBackground(Ui.round(0xFF2B425E, dp(10)));
+        battView.setPadding(dp(9), dp(3), dp(9), dp(3));
+        battView.setText(Batt.text(getContext()));
+        pillRow.addView(battView, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         titleView = new TextView(getContext());
         titleView.setTextColor(Theme.TXT);
@@ -370,7 +384,7 @@ public class ControlView extends LinearLayout {
         restartBtn = makeTile(TileBtn.ICON_NONE, L.t("↺ 从头"), "", 12.5f,
                 Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
                     public void onClick(View v) {
-                        if (listener != null) listener.onRestart();
+                        if (listener != null) listener.onRestartPlay();
                     }
                 });
         dualRow.addView(restartBtn, weightLp(1.0f, 0, 5));
@@ -661,6 +675,18 @@ public class ControlView extends LinearLayout {
     private void slide(Nav cur, int dir) {
         if (!(cur.v instanceof GadgetSlider)) return;
         ((GadgetSlider) cur.v).step(dir);
+    }
+
+    /** v1.96：分路音量机型上，音量滑条标题跟着当前出声那一路走。 */
+    public void setVolumeName(String n) {
+        if (volSlider != null) volSlider.setName(n);
+    }
+
+    /** v1.96：刷新信息卡右上角的电量百分比。 */
+    public void refreshBattery() {
+        if (battView == null) return;
+        String t = Batt.text(getContext());
+        if (!t.equals(battView.getText().toString())) battView.setText(t);
     }
 
     /** 外部状态变化时同步两张滑条卡片（亮度 5..100，音量 0..100）。 */

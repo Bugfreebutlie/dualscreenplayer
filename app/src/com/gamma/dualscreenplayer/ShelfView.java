@@ -1365,6 +1365,7 @@ public class ShelfView extends View {
                     + L.t(" 张 · A 勾选 · X 全选 · Y 删除 · B 完成");
         } else {
             sub = playlists.size() + L.t(" 张片单 · ") + total + L.t(" 部");
+            sub += " · " + Batt.text(getContext());   // v1.96：副屏常显电量百分比
             String sp = freeSpaceLine();
             if (!sp.isEmpty()) sub += " · " + sp;
             if (nowTitle != null && nowTitle.length() > 0) sub += L.t(" · ▶ 正在播放");
@@ -1446,6 +1447,24 @@ public class ShelfView extends View {
         tp.setColor(0xFFEAF2FF);
         fm = tp.getFontMetrics();
         canvas.drawText(clock, r2.left + dp(12), top + rowH / 2 - (fm.ascent + fm.descent) / 2, tp);
+        right = r2.left - dp(8);
+
+        // v1.96：电量百分比胶囊（紧挨时钟左侧，副屏常显）
+        String battTxt = Batt.text(getContext());
+        tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tp.setTextSize(dp(12));
+        float bw = tp.measureText(battTxt) + dp(24);
+        r2.set(right - bw, top, right, top + rowH);
+        p.setColor(0xFF243247);
+        canvas.drawRoundRect(r2, rowH / 2, rowH / 2, p);
+        p.setColor(0xFF44597A);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1.1f));
+        canvas.drawRoundRect(r2, rowH / 2, rowH / 2, p);
+        p.setStyle(Paint.Style.FILL);
+        tp.setColor(Theme.TXT_SUB);
+        fm = tp.getFontMetrics();
+        canvas.drawText(battTxt, r2.left + dp(12), top + rowH / 2 - (fm.ascent + fm.descent) / 2, tp);
         right = r2.left - dp(8);
 
         if (!kidChip.isEmpty()) {

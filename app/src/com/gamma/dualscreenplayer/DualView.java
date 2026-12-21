@@ -117,6 +117,8 @@ public class DualView extends FrameLayout {
     private Button targetBtn;
     private Button swapBtn;
     private Button audioView;
+    private TextView battView;   // v1.96：面板模式条上的电量百分比
+    private TextView battQuick;  // v1.96：快捷条第二排的电量百分比
     private Button collapseBtn;
     private Button pickBtn;
     private Button exitDualBtn;
@@ -333,6 +335,15 @@ public class DualView extends FrameLayout {
             public void onClick(View v) { if (listener != null) listener.onPanelSubtitleToggle(); }
         });
         row2.addView(quickSub, lpW(1f, 4, 0));
+
+        // v1.96：快捷条第二排最右常显电量百分比（面板收起时也看得见）
+        battQuick = new TextView(getContext());
+        battQuick.setTextColor(Theme.TXT_SUB);
+        battQuick.setTextSize(TypedValue.COMPLEX_UNIT_PX, dpf(11.5f));
+        battQuick.setSingleLine(true);
+        battQuick.setGravity(Gravity.CENTER);
+        battQuick.setText(Batt.text(getContext()));
+        row2.addView(battQuick, lpW(0.68f, 6, 0));
 
         return wrap;
     }
@@ -658,6 +669,15 @@ public class DualView extends FrameLayout {
         titleView.setGravity(Gravity.CENTER_VERTICAL);
         titleView.setPadding(dp(4), 0, dp(4), 0);
         head.addView(titleView, lpW(2.1f, 0, 0));
+
+        // v1.96：副屏常显电量百分比（面板模式条）
+        battView = new TextView(getContext());
+        battView.setTextColor(Theme.TXT_SUB);
+        battView.setTextSize(TypedValue.COMPLEX_UNIT_PX, dpf(11.5f));
+        battView.setSingleLine(true);
+        battView.setGravity(Gravity.CENTER);
+        battView.setText(Batt.text(getContext()));
+        head.addView(battView, lpW(0.55f, 6, 6));
 
         collapseBtn = btn(L.t("▽ 收起"), 12.5f, Ui.BTN, 18f, new OnClickListener() {
             public void onClick(View v) { setPanelOpen(false); }
@@ -995,6 +1015,18 @@ public class DualView extends FrameLayout {
 
     public void setAudio(String s) {
         if (audioView != null) audioView.setText(L.t("🔊 音源：") + s);
+    }
+
+    /** v1.96：分路音量机型上，音量滑条标题跟着当前出声那一路走。 */
+    public void setVolumeName(String n) {
+        if (volSlider != null) volSlider.setName(n);
+    }
+
+    /** v1.96：刷新两处电量百分比（面板模式条 + 快捷条第二排）。 */
+    public void refreshBattery() {
+        String t = Batt.text(getContext());
+        if (battView != null && !t.equals(battView.getText().toString())) battView.setText(t);
+        if (battQuick != null && !t.equals(battQuick.getText().toString())) battQuick.setText(t);
     }
 
     /** 倍速按钮文字（与单屏控制台一致：1.0× 倍速 / 1.25× 倍速 …）。 */

@@ -242,6 +242,9 @@ public class BottomActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // v1.96：分路音量机型上，音量键的抬起也吃掉，免得系统半路再弹一次音量面板
+        if (e.getAction() == KeyEvent.ACTION_UP && MainActivity.inst != null
+                && MainActivity.inst.consumeSplitVolumeUp(e.getKeyCode())) return true;
         // 有些手柄固件把 A 键报成 BUTTON_A，而 View / 我们的导航只认 DPAD_CENTER，
         // 不归一化的话「按 A 点按钮」永远没反应。这里统一换成 DPAD_CENTER。
         int code = e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A

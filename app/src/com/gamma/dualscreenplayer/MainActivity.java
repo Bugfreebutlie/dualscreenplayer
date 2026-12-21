@@ -240,6 +240,8 @@ public class MainActivity extends Activity
 
     /* ---- 亮度 / 音量（控制台里那排 −/+ 按钮直接调）---- */
     private android.media.AudioManager audioManager;
+    /** v1.96：副屏电量百分比定时刷新计数（watchTicker 每 5 秒刷一次）。 */
+    private int battTick;
     /** 亮度百分比 5..100；-1 = 还没调过，跟随系统亮度（不覆盖）。这台机两屏在系统层绑定，改上屏窗口亮度即可同时控两屏。 */
     private int brightPct = -1;
 
@@ -300,6 +302,14 @@ public class MainActivity extends Activity
         // 第一次装/升级到这一版：自动把说明翻一次，之后不再打扰
         helpAutoPending = uiPref.getInt("help_seen", 0) == 0;
         audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        // v1.96：探测本机是否把上下屏拆成两路独立音量（AYN Thor），装载每路 App 音量
+        AudioRouting.splitVolume = detectSplitVolume();
+        if (AudioRouting.splitVolume) {
+            AudioRouting.topPct = Math.max(0, Math.min(100, uiPref.getInt("vol_top", 100)));
+            AudioRouting.botPct = Math.max(0, Math.min(100, uiPref.getInt("vol_bot", 100)));
+        }
+        android.util.Log.i("DualPlayer", "splitVolume=" + AudioRouting.splitVolume
+                + " topPct=" + AudioRouting.topPct + " botPct=" + AudioRouting.botPct);
         brightPct = uiPref.getInt("brightness", -1);
         if (brightPct > 0) applyBrightness();   // 没调过就不覆盖，跟随系统亮度
         playSpeed = uiPref.getFloat("play_speed", 1f);
@@ -323,6 +333,8 @@ public class MainActivity extends Activity
     private final Runnable watchTicker = new Runnable() {
         @Override
         public void run() {
+            // v1.96：副屏电量百分比每 5 秒刷一次
+            if (++battTick >= 5) { battTick = 0; refreshBottomBattery(); }
             if (kidMode) {
                 if (!kidResting && kidLockReason == 0 && isAnyPlaying()) {
                     kidWatchSec++;
@@ -379,7 +391,31 @@ public class MainActivity extends Activity
         }
     }
 
+    /**
+     * v1.96：本机固件是否把上下屏拆成两路独立系统音量（AYN Thor：下屏音量存在
+     * Settings.System.secondary_screen_volume_level，0..15；系统音量键只动上屏那一路）。
+     * 探测：该设置项存在（非负），或机型名带 Thor。
+     */
+    private boolean detectSplitVolume() {
+        try {
+            int v = android.provider.Settings.System.getInt(getContentResolver(),
+                    "secondary_screen_volume_level", -1);
+            if (v >= 0) return true;
+        } catch (Throwable ignored) {
+        }
+        try {
+            String m = android.os.Build.MODEL == null ? ""
+                    : android.os.Build.MODEL.toLowerCase(java.util.Locale.ROOT);
+            if (m.contains("thor")) return true;
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private int volumePct() {
+        if (AudioRouting.splitVolume) {
+            return AudioRouting.pctForMask(AudioRouting.activeMask(dualMode ? dualTarget : 0));
+        }
         if (audioManager == null) return 50;
         int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
         if (max <= 0) return 0;
@@ -387,12 +423,73 @@ public class MainActivity extends Activity
     }
 
     private void setVolumePct(int pct) {
+        pct = Math.max(0, Math.min(100, pct));
+        if (AudioRouting.splitVolume) {
+            // 分路音量机型：改「当前出声那一路」的 App 音量（软件增益），系统媒体音量不动
+            int mask = AudioRouting.activeMask(dualMode ? dualTarget : 0);
+            AudioRouting.setPctForMask(mask, pct);
+            saveVolPrefs();
+            android.util.Log.i("DualPlayer", "app volume -> " + pct + "% mask=" + mask
+                    + " (A=" + AudioRouting.topPct + ", B=" + AudioRouting.botPct + ")");
+            return;
+        }
         if (audioManager == null) return;
         int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
-        int idx = Math.round(max * Math.max(0, Math.min(100, pct)) / 100f);
+        int idx = Math.round(max * pct / 100f);
         audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, idx,
                 android.media.AudioManager.FLAG_SHOW_UI);
         android.util.Log.i("DualPlayer", "volume -> " + pct + "% (" + idx + "/" + max + ")");
+    }
+
+    private void saveVolPrefs() {
+        getSharedPreferences(PREF_UI, MODE_PRIVATE).edit()
+                .putInt("vol_top", AudioRouting.topPct)
+                .putInt("vol_bot", AudioRouting.botPct).apply();
+    }
+
+    /** 音量滑条的标题：分路音量机型上写清楚这条滑块现在调的是哪块屏的音量。 */
+    private String volumeName() {
+        if (!AudioRouting.splitVolume) return L.t("音量");
+        if (!dualMode) return L.t("音量·上屏 A");
+        switch (AudioRouting.mode) {
+            case AudioRouting.MODE_B: return L.t("音量·下屏 B");
+            case AudioRouting.MODE_BOTH: return L.t("音量·两屏");
+            case AudioRouting.MODE_MUTE:
+                return dualTarget == 1 ? L.t("音量·下屏 B") : L.t("音量·上屏 A");
+            default: return L.t("音量·上屏 A");
+        }
+    }
+
+    /**
+     * v1.96：分路音量机型上接管机身音量键——调「当前出声那一路」的 App 音量（软件增益），
+     * 不管固件把它走的是上屏通道还是下屏通道，都能听见变化；按住连发每档 ±5%。
+     * 没在放东西、或已切到全部静音时返回 false（交回系统，系统音量面板仍可正常使用）。
+     */
+    private boolean handleSplitVolumeKey(int keyCode) {
+        if (!AudioRouting.splitVolume) return false;
+        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        if (player == null && second == null) return false;
+        int mask = AudioRouting.audibleMask();
+        if (mask == 0) return false;
+        int cur = AudioRouting.pctForMask(mask);
+        int next = cur + (keyCode == KeyEvent.KEYCODE_VOLUME_UP ? 5 : -5);
+        next = Math.max(0, Math.min(100, next));
+        if (next != cur) {
+            AudioRouting.setPctForMask(mask, next);
+            saveVolPrefs();
+        }
+        refreshGadget();
+        String who = mask == 3 ? L.t("两屏") : (mask == 2 ? L.t("下屏 B") : L.t("上屏 A"));
+        toast(L.t("音量 · ") + who + " " + next + "%");
+        android.util.Log.i("DualPlayer", "volume key -> " + who + " " + next + "% mask=" + mask);
+        return true;
+    }
+
+    /** v1.96：分路音量机型上，音量键的抬起也吃掉（避免系统半路弹音量面板）。由 BottomActivity / dispatchKeyEvent 调用。 */
+    public boolean consumeSplitVolumeUp(int keyCode) {
+        if (!AudioRouting.splitVolume) return false;
+        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        return (player != null || second != null) && AudioRouting.audibleMask() != 0;
     }
 
 
@@ -782,6 +879,8 @@ public class MainActivity extends Activity
             }
             return super.dispatchKeyEvent(e);
         }
+        // v1.96：分路音量机型上音量键的抬起也吃掉，免得系统再弹一次音量面板
+        if (e.getAction() == KeyEvent.ACTION_UP && consumeSplitVolumeUp(e.getKeyCode())) return true;
         return super.dispatchKeyEvent(e);
     }
 
@@ -928,6 +1027,8 @@ public class MainActivity extends Activity
     public boolean handleKey(int keyCode, int repeatCount) {
         android.util.Log.i("DualPlayer", "key=" + keyCode + " rc=" + repeatCount
                 + " dual=" + dualMode + " pick=" + bPickMode + " modal=" + modalOpen);
+        // v1.96：双屏分路音量机型（AYN Thor）：机身音量键在 App 内直接调「当前出声那一路」的 App 音量
+        if (handleSplitVolumeKey(keyCode)) return true;
         // 长按返回会连发一串 BACK，旧版每一发都往下退一层（列表→首页→退出），
         // 退出的瞬间 Gamma 的下屏桌面会顶上来并 force-stop 我们，覆盖层来不及还 → 全黑。
         // 所以长按只认第一下。
@@ -1881,6 +1982,8 @@ public class MainActivity extends Activity
             if (dualView != null) {
                 // 双源面板里的亮度/音量滑条也按当前真实值落位（和单屏控制台同一份数据）
                 dualView.setGadgetValues(currentBrightPct(), volumePct());
+                dualView.setVolumeName(volumeName());
+                dualView.refreshBattery();
             }
             applyTarget();
             if (bPickMode) {
@@ -1910,6 +2013,8 @@ public class MainActivity extends Activity
             // 儿童模式顶部常显「第 k / N 集」；普通模式用默认标签「正在播放 · 上屏 A」。
             controls.setNotice(kidMode ? dualStateLine() : null);
             controls.setGadgetValues(currentBrightPct(), volumePct());
+            controls.setVolumeName(volumeName());
+            controls.refreshBattery();
             if (player != null) {
                 String cp = player.currentPath();
                 controls.setCover(shelf != null ? shelf.coverOf(cp) : ShelfView.cachedThumb(cp), cp);
@@ -2019,8 +2124,27 @@ public class MainActivity extends Activity
     }
 
     private void refreshGadget() {
-        if (controls != null) controls.setGadgetValues(currentBrightPct(), volumePct());
-        if (dualView != null) dualView.setGadgetValues(currentBrightPct(), volumePct());
+        int b = currentBrightPct(), v = volumePct();
+        String vn = volumeName();
+        if (controls != null) {
+            controls.setGadgetValues(b, v);
+            controls.setVolumeName(vn);
+            controls.refreshBattery();
+        }
+        if (dualView != null) {
+            dualView.setGadgetValues(b, v);
+            dualView.setVolumeName(vn);
+            dualView.refreshBattery();
+        }
+    }
+
+    /** v1.96：副屏各页的电量百分比定时刷新（watchTicker 每 5 秒调一次）。 */
+    private void refreshBottomBattery() {
+        if (controls != null) controls.refreshBattery();
+        if (dualView != null) dualView.refreshBattery();
+        if (screen != null) screen.refreshBattery();
+        if (shelf != null && (page == PAGE_HOME || page == PAGE_KID)) shelf.invalidate();
+        if (sceneView != null && page == PAGE_SCENE) sceneView.refreshBattery();
     }
 
     // ---------------- 下屏选片态 ----------------
@@ -5550,6 +5674,10 @@ public class MainActivity extends Activity
         }
         player = new PlayerController(this, this);
         player.setSpeed(playSpeed);
+        // v1.96：上屏 A 归音源路由管（分路音量机型上单屏播放也按 App 音量给增益）
+        AudioRouting.top = player;
+        AudioRouting.mode = AudioRouting.MODE_A;
+        AudioRouting.apply();
         // 对称闸门：下屏 B 正在放 4K 时，上屏 A 也不许再开 4K（否则一样卡死）
         player.setGuard(new PlayerController.Guard() {
             public String reasonFor(String p) {
@@ -5583,6 +5711,7 @@ public class MainActivity extends Activity
             if (player.getView().getParent() != null) container.removeView(player.getView());
             player = null;
         }
+        AudioRouting.top = null;
         if (stageView != null) {
             stageView.setVideoActive(false);
             stageView.bringToFront();
@@ -5671,8 +5800,12 @@ public class MainActivity extends Activity
         toast(player.subtitleOn() ? L.t("字幕：开（") + player.subtitleLabel() + "）" : L.t("字幕：关"));
     }
 
-    /** v1.88：从头重播当前这一集（同时清掉已记的进度）。 */
-    public void onRestart() {
+    /**
+     * v1.88：从头重播当前这一集（同时清掉已记的进度）。
+     * v1.96：改名 onRestartPlay —— 原名 onRestart() 正好覆盖了 Activity.onRestart() 生命周期，
+     * 没有调 super.onRestart()，切后台再回来 / 起播时触发 SuperNotCalledException 闪退。
+     */
+    public void onRestartPlay() {
         if (player == null) return;
         player.restartCurrent();
         if (controls != null) controls.setResumeNote("");
@@ -6138,6 +6271,7 @@ public class MainActivity extends Activity
     public void onAudioCycle() {
         AudioRouting.cycle();
         if (dualView != null) dualView.setAudio(AudioRouting.name());
+        refreshGadget();   // v1.96：音源切了，音量滑条跟着换到新的出声那一路
     }
     public void onPickB() { openPick(); }
 
@@ -6165,7 +6299,7 @@ public class MainActivity extends Activity
                 toast(L.t("上屏还没准备好"));
                 return;
             }
-            onRestart();
+            onRestartPlay();
         }
         syncDualExtras();
     }

@@ -31,7 +31,7 @@ public class GadgetSlider extends View {
     }
 
     private final float scale;
-    private final String name;
+    private String name;
     private final int min;
     private final int max;
     private final int step;
@@ -73,6 +73,13 @@ public class GadgetSlider extends View {
 
     public void setListener(Listener l) {
         this.listener = l;
+    }
+
+    /** v1.96：动态改标题（分路音量机型上音量卡随音源显示「音量·上屏 A / 下屏 B / 两屏」）。 */
+    public void setName(String n) {
+        if (n == null || n.equals(name)) return;
+        name = n;
+        invalidate();
     }
 
     public int getValue() {

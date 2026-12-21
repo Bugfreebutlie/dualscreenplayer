@@ -74,6 +74,8 @@ public class ListScreen extends LinearLayout {
     private Button backBtn;
     private final Button[] actBtns = new Button[4];
     private TextView titleView;
+    private String lastSub = "";   // v1.96：副屏电量：原始小字，电量变化时重拼
+    private String lastBatt = "";
     private TextView subView;
     private LinearLayout nowBar;
     private TextView nowText;
@@ -269,7 +271,8 @@ public class ListScreen extends LinearLayout {
     public void render(String title, String sub, String backText, String[] top,
                        String toolText, String toolText2, int sel, String playingTitle) {
         if (titleView != null) titleView.setText(title);
-        if (subView != null) subView.setText(sub);
+        lastSub = sub == null ? "" : sub;
+        applySub();
         if (backText == null || backText.length() == 0) {
             backBtn.setVisibility(View.GONE);
         } else {
@@ -299,6 +302,21 @@ public class ListScreen extends LinearLayout {
         barIndex = 0;
         toolIndex = 0;
         paintNav();
+    }
+
+    /** v1.96：副屏标题下的小字末尾带电量百分比（ESP 中部省略也留得住结尾的电量）。 */
+    private void applySub() {
+        if (subView == null) return;
+        String b = Batt.text(getContext());
+        lastBatt = b;
+        subView.setText(lastSub == null || lastSub.isEmpty() ? b : lastSub + " · " + b);
+    }
+
+    /** v1.96：电量变化时刷新（watchTicker 每 5 秒调一次）。 */
+    public void refreshBattery() {
+        String b = Batt.text(getContext());
+        if (b.equals(lastBatt)) return;
+        applySub();
     }
 
     /** 多选模式：每行前面画一个 ☐ / ☑，点行就是勾选（具体行为由 MainActivity 决定）。 */

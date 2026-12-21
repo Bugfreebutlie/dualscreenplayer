@@ -43,6 +43,7 @@ public class SceneView extends LinearLayout {
     private TextView titleView;
     private TextView subView;
     private TextView hintView;
+    private String hintBase = "";   // v1.96：电量前缀（电量变化时重拼）
     private TextView settingsLink;
     private Button exitBtn;
     /** 落点是否在右上角「✕ 退出软件」上（↑ 回卡片）。 */
@@ -180,15 +181,27 @@ public class SceneView extends LinearLayout {
         cardNames[2] = (TextView) cont.getChildAt(1);
 
         hintView = new TextView(getContext());
-        hintView.setText(L.t("←→↑↓ 选场景 · A 进入 · 退出软件在右上角"));
+        hintBase = L.t("←→↑↓ 选场景 · A 进入 · 退出软件在右上角");
         hintView.setTextColor(Ui.TXT_SUB);
         hintView.setTextSize(12.5f);
         hintView.setGravity(Gravity.CENTER);
         LayoutParams hintLp = new LayoutParams(MATCH_PARENT, WRAP_CONTENT);
         hintLp.topMargin = (int) dp(14);
         addView(hintView, hintLp);
+        applyHint();
 
         paint();
+    }
+
+    /** v1.96：提示行末尾带电量百分比。 */
+    private void applyHint() {
+        if (hintView == null) return;
+        hintView.setText(hintBase + " · " + Batt.text(getContext()));
+    }
+
+    /** v1.96：电量变化时刷新。 */
+    public void refreshBattery() {
+        applyHint();
     }
 
     private LinearLayout makeCard(String icon, String name, String desc, int kind) {
@@ -237,7 +250,8 @@ public class SceneView extends LinearLayout {
         if (kidMode) {
             if (titleView != null) titleView.setText(L.t("双览 · 儿童守护"));
             if (subView != null) subView.setText(L.t("退出或改设置需要家长密码"));
-            if (hintView != null) hintView.setText(L.t("←→↑↓ 选卡 · A 确认 · B 返回"));
+            hintBase = L.t("←→↑↓ 选卡 · A 确认 · B 返回");
+            applyHint();
             cardNames[0].setText(L.t("退出儿童模式"));
             ((TextView) cards[0].getChildAt(0)).setText("←");
             ((TextView) cards[0].getChildAt(2)).setText(L.t("家长密码验证后退出"));
@@ -246,7 +260,8 @@ public class SceneView extends LinearLayout {
         } else {
             if (titleView != null) titleView.setText(L.t("双览 · 选择场景"));
             if (subView != null) subView.setText(L.t("上屏看片 · 下屏操作 · 选一个场景开始"));
-            if (hintView != null) hintView.setText(L.t("←→↑↓ 选场景 · A 进入 · 退出软件在右上角"));
+            hintBase = L.t("←→↑↓ 选场景 · A 进入 · 退出软件在右上角");
+            applyHint();
             cardNames[1].setText(L.t("儿童守护"));
             ((TextView) cards[1].getChildAt(2)).setText(L.t("只看儿童文件夹 · 时长管理"));
             cardNames[0].setText(L.t("普通观看"));
