@@ -57,8 +57,27 @@ public class PlayerController {
     private int videoW, videoH;
     private boolean prepared;
     private boolean released;
+    /** v1.97：儿童时间锁 / 护眼休息期间挂起：不许开播、不许自动连播、不许 toggle 起播。 */
+    private boolean hold;
     /** 双源音源路由：本路期望音量（0-1），换片重建 MediaPlayer 后仍会重新应用。 */
     private float streamVolume = 1.0f;
+
+    public void setHold(boolean h) {
+        hold = h;
+    }
+
+    public boolean isHeld() {
+        return hold;
+    }
+
+    /** 底层 MediaPlayer 真实是否在出声（不受 hold 影响，兜底静音用）。 */
+    public boolean isPlayingRaw() {
+        try {
+            return player != null && prepared && player.isPlaying();
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     /* ---- v1.88：倍速 / 外挂字幕 / 进度记忆 ---- */
     private float speed = 1.0f;
@@ -70,6 +89,10 @@ public class PlayerController {
     private long lastSaveAt = 0L;
     private long lastProgressCbAt = 0L;
     private boolean savedCleared = false;   // 刚播完的这集已被清掉进度，别再写回去
+    /* v1.98：已看累计的连续性追踪（快进 / 拖动导致位置跳变时不累计那一段） */
+    private String lastTickPath = null;
+    private long lastTickPos = -1L;
+    private long lastTickUptime = 0L;
 
     private final Runnable ticker = new Runnable() {
         public void run() {
@@ -86,6 +109,25 @@ public class PlayerController {
                         if (now - lastSaveAt >= 3000L) {
                             lastSaveAt = now;
                             WatchProgress.save(activity, currentPath(), pos, dur);
+                        }
+                        // v1.98：累加「正常连续播放」的时长；seek/快进造成的跳变不计入（≥95% 才标已看）
+                        String wp = currentPath();
+                        boolean playingNow = player.isPlaying();
+                        if (playingNow && wp != null && !wp.isEmpty()) {
+                            if (wp.equals(lastTickPath) && lastTickPos >= 0) {
+                                long dPos = pos - lastTickPos;
+                                long dTime = Math.max(1L, now - lastTickUptime);
+                                // 正常倍速最慢 0.5x / 最快 2.0x；放一点余量，超过视为拖动 / seek 跳变
+                                if (dPos > 0 && dPos <= Math.max(1600L, dTime * 3L + 600L)) {
+                                    WatchProgress.addPlayed(activity, wp, dPos, dur);
+                                }
+                            }
+                            lastTickPath = wp;
+                            lastTickPos = pos;
+                            lastTickUptime = now;
+                        } else {
+                            lastTickPath = null;
+                            lastTickPos = -1L;
                         }
                         updateSubtitle(pos);
                     }
@@ -218,7 +260,7 @@ public class PlayerController {
 
     public boolean isPlaying() {
         try {
-            return player != null && prepared && player.isPlaying();
+            return !hold && player != null && prepared && player.isPlaying();
         } catch (Exception e) {
             return false;
         }
@@ -356,11 +398,23 @@ public class PlayerController {
                     } catch (Throwable ignored) {
                     }
                 }
-                mp.start();
-                applySpeed();
+                lastTickPath = null;
+                lastTickPos = -1L;
                 hint.setVisibility(View.GONE);
                 lastProgressCbAt = SystemClock.uptimeMillis();
                 lastSaveAt = lastProgressCbAt;
+                if (hold) {
+                    // v1.97：prepared 时已经被时间锁/护眼休息挂起：只准备好不 start，杜绝「锁屏后后台还有声音」
+                    mp.pause();
+                    Log.i(TAG, "A prepared but held (kid gate)");
+                    if (callback != null) {
+                        callback.onVideoInfo(new File(path).getName(), dur);
+                        callback.onPlayingChanged(false);
+                    }
+                    return;
+                }
+                mp.start();
+                applySpeed();
                 if (callback != null) {
                     callback.onVideoInfo(new File(path).getName(), dur);
                     callback.onPlayingChanged(true);
@@ -382,8 +436,20 @@ public class PlayerController {
 
         player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
             public void onCompletion(MediaPlayer mp) {
+                // v1.98：先按「实际累计 ≥95%」复核已看，再清续播进度（已看记录单独存，不清）
+                try {
+                    WatchProgress.onCompleted(activity, path, mp.getDuration());
+                } catch (Throwable ignored) {
+                }
                 WatchProgress.clear(activity, path);
                 savedCleared = true;
+                lastTickPath = null;
+                lastTickPos = -1L;
+                // v1.97：时间锁/休息期间绝不再自动连播下一集（原来会绕过锁屏在后台继续放）
+                if (hold) {
+                    if (callback != null) callback.onPlayingChanged(false);
+                    return;
+                }
                 if (index + 1 < playlist.size()) openAt(index + 1);
                 else if (callback != null) callback.onPlayingChanged(false);
             }
@@ -439,6 +505,8 @@ public class PlayerController {
             player = null;
         }
         prepared = false;
+        lastTickPath = null;
+        lastTickPos = -1L;
     }
 
     /** 设置本路音量（0-1），实时生效；换片重建后会沿用该值。 */
@@ -449,7 +517,21 @@ public class PlayerController {
         }
     }
 
+    /** 只暂停不切换（儿童锁 / 护眼用）：已经在暂停或还没 prepared 也安全。 */
+    public void pause() {
+        if (player == null || !prepared) return;
+        try {
+            if (player.isPlaying()) {
+                player.pause();
+                saveCurrentProgress();
+                if (callback != null) callback.onPlayingChanged(false);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public void toggle() {
+        if (hold) return;
         if (player == null || !prepared) return;
         try {
             if (player.isPlaying()) {
@@ -474,6 +556,9 @@ public class PlayerController {
         if (player == null || !prepared) return;
         try {
             player.seekTo(ms);
+            // v1.98：拖动 / ±10s / 快进都不算「看过」；重置连续性基线，seek 造成的跳变被 dPos 上限过滤
+            lastTickPath = null;
+            lastTickPos = -1L;
         } catch (Exception ignored) {
         }
     }
@@ -522,6 +607,8 @@ public class PlayerController {
         String path = playlist.get(index);
         WatchProgress.clear(activity, path);
         resumeFromMs = 0L;
+        lastTickPath = null;
+        lastTickPos = -1L;
         try {
             player.seekTo(0);
         } catch (Exception ignored) {

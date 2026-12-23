@@ -1,5 +1,6 @@
 package com.gamma.dualscreenplayer;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
@@ -14,7 +15,12 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.Button;
 
 /**
@@ -39,6 +45,41 @@ final class Ui {
     static final int ACCENT = Theme.ACCENT_TXT;
 
     private Ui() {
+    }
+
+    /**
+     * v1.97：整个 Activity 全屏沉浸（隐藏状态栏 + 底部系统导航栏，手势划出临时条）。
+     *
+     * 下屏（1280x960）底部原本被 48px NavigationBar 占着：窗口帧虽然是 960，
+     * 但 AppBounds 只有 912，ControlView 按 912 排版，最下面就露出 48px 黑条（用户截图里的底部空隙）。
+     * 上屏 1920x1080 同样被 55px 系统栏吃掉。隐藏后内容真正铺满整块屏，ControlView 的比例也按完整高度走。
+     */
+    static void hideSystemBars(Activity a) {
+        if (a == null) return;
+        try {
+            Window w = a.getWindow();
+            if (w == null) return;
+            if (Build.VERSION.SDK_INT >= 30) {
+                w.setDecorFitsSystemWindows(false);
+                WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                }
+            } else {
+                View d = w.getDecorView();
+                d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
+            w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        } catch (Throwable t) {
+            android.util.Log.w("DSP", "hideSystemBars failed: " + t);
+        }
     }
 
     static int dp(Context c, float v) {

@@ -240,6 +240,7 @@ public class MainActivity extends Activity
 
     /* ---- 亮度 / 音量（控制台里那排 −/+ 按钮直接调）---- */
     private android.media.AudioManager audioManager;
+    private Toast volToast;   // v1.98：音量键调节时的轻提示（上一次先 cancel 避免排队）
     /** v1.96：副屏电量百分比定时刷新计数（watchTicker 每 5 秒刷一次）。 */
     private int battTick;
     /** 亮度百分比 5..100；-1 = 还没调过，跟随系统亮度（不覆盖）。这台机两屏在系统层绑定，改上屏窗口亮度即可同时控两屏。 */
@@ -285,6 +286,8 @@ public class MainActivity extends Activity
         // 下屏桌面的「空闲 30 秒自动休眠下屏」会把背光关掉（退出后黑屏但触摸还能用），设成永不
         Nano.disableBottomIdleSleep();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // v1.97：上屏也隐藏系统栏，视频/舞台真正铺满 1920x1080（原来底部被 55px 系统栏占着）
+        Ui.hideSystemBars(this);
 
         container = new FrameLayout(this);
         container.setBackgroundColor(Theme.STAGE);
@@ -294,6 +297,8 @@ public class MainActivity extends Activity
         buildHudA();
 
         setContentView(container);
+        // v1.97：setContentView 装好 decor 后再隐藏一次（onCreate 里第一次调用时导航栏请求会被 decor 安装覆盖掉）
+        Ui.hideSystemBars(this);
         inst = this;
 
         lists = Library.load(this);
@@ -302,14 +307,13 @@ public class MainActivity extends Activity
         // 第一次装/升级到这一版：自动把说明翻一次，之后不再打扰
         helpAutoPending = uiPref.getInt("help_seen", 0) == 0;
         audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-        // v1.96：探测本机是否把上下屏拆成两路独立音量（AYN Thor），装载每路 App 音量
-        AudioRouting.splitVolume = detectSplitVolume();
-        if (AudioRouting.splitVolume) {
-            AudioRouting.topPct = Math.max(0, Math.min(100, uiPref.getInt("vol_top", 100)));
-            AudioRouting.botPct = Math.max(0, Math.min(100, uiPref.getInt("vol_bot", 100)));
-        }
-        android.util.Log.i("DualPlayer", "splitVolume=" + AudioRouting.splitVolume
-                + " topPct=" + AudioRouting.topPct + " botPct=" + AudioRouting.botPct);
+        // v1.98：上/下屏各一路 App 音量（0..100），所有机型统一；系统媒体音量固定顶满，
+        // 机身音量键由 App 接管调「总音量」（见 onHardwareVolumeKey）
+        AudioRouting.topPct = AudioRouting.clampPct(uiPref.getInt("vol_top", 100));
+        AudioRouting.botPct = AudioRouting.clampPct(uiPref.getInt("vol_bot", 100));
+        ensureSystemMediaVolumeMax("startup");
+        android.util.Log.i("DualPlayer", "app volume topPct=" + AudioRouting.topPct
+                + " botPct=" + AudioRouting.botPct);
         brightPct = uiPref.getInt("brightness", -1);
         if (brightPct > 0) applyBrightness();   // 没调过就不覆盖，跟随系统亮度
         playSpeed = uiPref.getFloat("play_speed", 1f);
@@ -336,6 +340,26 @@ public class MainActivity extends Activity
             // v1.96：副屏电量百分比每 5 秒刷一次
             if (++battTick >= 5) { battTick = 0; refreshBottomBattery(); }
             if (kidMode) {
+                if (kidBlocking()) {
+                    // v1.97 兜底：锁屏 / 休息期间如果任何一路还在出声（比如挂起前已 prepare 完成、
+                    // 自动连播或外部路径又把它拉起来），这里每秒复核并立刻按住，绝不漏音。
+                    boolean aRaw = player != null && player.isPlayingRaw();
+                    boolean bRaw = second != null && second.isPlayingRaw();
+                    if (aRaw || bRaw) {
+                        if (player != null) player.setHold(true);
+                        if (second != null) second.setHold(true);
+                        if (aRaw) {
+                            player.pause();
+                            if (kidResting) restPausedA = true; else kidLockPausedA = true;
+                        }
+                        if (bRaw) {
+                            second.pause();
+                            if (kidResting) restPausedB = true; else kidLockPausedB = true;
+                        }
+                        android.util.Log.i("DualPlayer", "kid gate enforced silence A=" + aRaw + " B=" + bRaw
+                                + " rest=" + kidResting + " lock=" + kidLockReason);
+                    }
+                }
                 if (!kidResting && kidLockReason == 0 && isAnyPlaying()) {
                     kidWatchSec++;
                     KidMode.setWatchSec(MainActivity.this, kidWatchSec);
@@ -391,54 +415,47 @@ public class MainActivity extends Activity
         }
     }
 
-    /**
-     * v1.96：本机固件是否把上下屏拆成两路独立系统音量（AYN Thor：下屏音量存在
-     * Settings.System.secondary_screen_volume_level，0..15；系统音量键只动上屏那一路）。
-     * 探测：该设置项存在（非负），或机型名带 Thor。
-     */
-    private boolean detectSplitVolume() {
-        try {
-            int v = android.provider.Settings.System.getInt(getContentResolver(),
-                    "secondary_screen_volume_level", -1);
-            if (v >= 0) return true;
-        } catch (Throwable ignored) {
-        }
-        try {
-            String m = android.os.Build.MODEL == null ? ""
-                    : android.os.Build.MODEL.toLowerCase(java.util.Locale.ROOT);
-            if (m.contains("thor")) return true;
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
+    /* ---- v1.97：上下屏独立音量 + 系统总音量 ----
+     * 机身音量键完全交给系统（调 STREAM_MUSIC 总音量）；面板上的两条音量滑条只改
+     * AudioRouting.topPct / botPct（各自 MediaPlayer 的软件增益），两路互不影响。
+     * 进 App 和拖滑条时把系统媒体音量顶到最大，保证任意一路拉到 100% 就是本机最大声
+     * （旧版 splitVolume 分支只改软件增益、从不抬系统音量，小雕/大雕都会出现「拉满不响、
+     * 退出 App 按机身键才变大」）。 */
 
-    private int volumePct() {
-        if (AudioRouting.splitVolume) {
-            return AudioRouting.pctForMask(AudioRouting.activeMask(dualMode ? dualTarget : 0));
-        }
-        if (audioManager == null) return 50;
-        int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
-        if (max <= 0) return 0;
-        return audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / max;
-    }
-
-    private void setVolumePct(int pct) {
-        pct = Math.max(0, Math.min(100, pct));
-        if (AudioRouting.splitVolume) {
-            // 分路音量机型：改「当前出声那一路」的 App 音量（软件增益），系统媒体音量不动
-            int mask = AudioRouting.activeMask(dualMode ? dualTarget : 0);
-            AudioRouting.setPctForMask(mask, pct);
-            saveVolPrefs();
-            android.util.Log.i("DualPlayer", "app volume -> " + pct + "% mask=" + mask
-                    + " (A=" + AudioRouting.topPct + ", B=" + AudioRouting.botPct + ")");
-            return;
-        }
+    /** 系统媒体音量顶到最大（不带系统音量面板）。 */
+    private void ensureSystemMediaVolumeMax(String why) {
         if (audioManager == null) return;
-        int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
-        int idx = Math.round(max * pct / 100f);
-        audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, idx,
-                android.media.AudioManager.FLAG_SHOW_UI);
-        android.util.Log.i("DualPlayer", "volume -> " + pct + "% (" + idx + "/" + max + ")");
+        try {
+            int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            int cur = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+            if (max > 0 && cur < max) {
+                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, max, 0);
+                android.util.Log.i("DualPlayer", "system media volume " + cur + " -> " + max + " (" + why + ")");
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("DualPlayer", "ensureSystemMediaVolumeMax failed: " + t);
+        }
+    }
+
+    private int volumeTopPct() {
+        return AudioRouting.clampPct(AudioRouting.topPct);
+    }
+
+    private int volumeBotPct() {
+        return AudioRouting.clampPct(AudioRouting.botPct);
+    }
+
+    /** side: 0=上屏 A，1=下屏 B。只改对应一路的 App 音量，实时生效并记住。 */
+    private void setScreenVolumePct(int side, int pct) {
+        pct = AudioRouting.clampPct(pct);
+        // 滑条代表该屏的绝对输出档位：先把系统总音量顶满，100% 才是真满格
+        ensureSystemMediaVolumeMax("slider-" + (side == 0 ? "top" : "bot"));
+        if (side == 0) AudioRouting.topPct = pct;
+        else AudioRouting.botPct = pct;
+        AudioRouting.apply();
+        saveVolPrefs();
+        android.util.Log.i("DualPlayer", "screen volume " + (side == 0 ? "top" : "bot")
+                + " -> " + pct + "% (A=" + AudioRouting.topPct + ", B=" + AudioRouting.botPct + ")");
     }
 
     private void saveVolPrefs() {
@@ -447,49 +464,50 @@ public class MainActivity extends Activity
                 .putInt("vol_bot", AudioRouting.botPct).apply();
     }
 
-    /** 音量滑条的标题：分路音量机型上写清楚这条滑块现在调的是哪块屏的音量。 */
-    private String volumeName() {
-        if (!AudioRouting.splitVolume) return L.t("音量");
-        if (!dualMode) return L.t("音量·上屏 A");
-        switch (AudioRouting.mode) {
-            case AudioRouting.MODE_B: return L.t("音量·下屏 B");
-            case AudioRouting.MODE_BOTH: return L.t("音量·两屏");
-            case AudioRouting.MODE_MUTE:
-                return dualTarget == 1 ? L.t("音量·下屏 B") : L.t("音量·上屏 A");
-            default: return L.t("音量·上屏 A");
-        }
-    }
-
     /**
-     * v1.96：分路音量机型上接管机身音量键——调「当前出声那一路」的 App 音量（软件增益），
-     * 不管固件把它走的是上屏通道还是下屏通道，都能听见变化；按住连发每档 ±5%。
-     * 没在放东西、或已切到全部静音时返回 false（交回系统，系统音量面板仍可正常使用）。
+     * v1.98：机身音量键由 App 接管调「总音量」。
+     * 小雕 / 大雕这类 Retroid 双屏固件会把音量键拦下来发 dual_screen_action.volume.key.event 广播给
+     * 双屏助手，并不会改 STREAM_MUSIC —— 把音量键交给系统等于没反应（v1.97 的 bug）。
+     * 现在按一下 = 总音量 ±1 档（按系统媒体音量档数换算成百分比），并把上/下屏两条滑条一起对齐到这一档
+     * （以音量键为准）；之后再用手指拖某一条滑条，只单独微调那一路，再按音量键两路又收回同一档。
      */
-    private boolean handleSplitVolumeKey(int keyCode) {
-        if (!AudioRouting.splitVolume) return false;
-        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
-        if (player == null && second == null) return false;
-        int mask = AudioRouting.audibleMask();
-        if (mask == 0) return false;
-        int cur = AudioRouting.pctForMask(mask);
-        int next = cur + (keyCode == KeyEvent.KEYCODE_VOLUME_UP ? 5 : -5);
-        next = Math.max(0, Math.min(100, next));
-        if (next != cur) {
-            AudioRouting.setPctForMask(mask, next);
-            saveVolPrefs();
+    public void onHardwareVolumeKey(int dir) {
+        if (dir == 0) return;
+        ensureSystemMediaVolumeMax("volkey");
+        int max = 15;
+        if (audioManager != null) {
+            try {
+                max = Math.max(1, audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+            } catch (Throwable ignored) {
+            }
         }
+        int step = Math.max(1, Math.round(100f / max));
+        int base;
+        if (AudioRouting.mode == AudioRouting.MODE_B) base = AudioRouting.botPct;
+        else if (AudioRouting.mode == AudioRouting.MODE_BOTH)
+            base = Math.max(AudioRouting.topPct, AudioRouting.botPct);
+        else base = AudioRouting.topPct;
+        base = AudioRouting.clampPct(base);
+        int next = Math.max(0, Math.min(100, base + dir * step));
+        AudioRouting.topPct = next;
+        AudioRouting.botPct = next;
+        AudioRouting.apply();
+        saveVolPrefs();
         refreshGadget();
-        String who = mask == 3 ? L.t("两屏") : (mask == 2 ? L.t("下屏 B") : L.t("上屏 A"));
-        toast(L.t("音量 · ") + who + " " + next + "%");
-        android.util.Log.i("DualPlayer", "volume key -> " + who + " " + next + "% mask=" + mask);
-        return true;
+        showVolumeToast(next);
+        android.util.Log.i("DualPlayer", "volkey " + (dir > 0 ? "+" : "-") + " base=" + base
+                + " -> " + next + "% (top=bot=" + next + ", mode=" + AudioRouting.name() + ")");
     }
 
-    /** v1.96：分路音量机型上，音量键的抬起也吃掉（避免系统半路弹音量面板）。由 BottomActivity / dispatchKeyEvent 调用。 */
-    public boolean consumeSplitVolumeUp(int keyCode) {
-        if (!AudioRouting.splitVolume) return false;
-        if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
-        return (player != null || second != null) && AudioRouting.audibleMask() != 0;
+    /** 音量键反馈：只在主屏弹一条短暂提示，不排队（连按直接替换）。 */
+    private void showVolumeToast(int pct) {
+        try {
+            if (volToast != null) volToast.cancel();
+            String txt = pct <= 0 ? L.t("已静音") : L.t("音量 ") + pct + "%";
+            volToast = Toast.makeText(this, txt, Toast.LENGTH_SHORT);
+            volToast.show();
+        } catch (Throwable ignored) {
+        }
     }
 
 
@@ -711,6 +729,7 @@ public class MainActivity extends Activity
         super.onResume();
         if (relocating) return;
         resumed = true;
+        Ui.hideSystemBars(this);
         Nano.uiVisible(this);
         BottomActivity.ensureRunning(this);
         if (stageView != null) stageView.invalidate();
@@ -779,7 +798,10 @@ public class MainActivity extends Activity
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         // 重新拿到焦点（切回应用、关掉系统弹窗）时顺手确认一次覆盖层没被抬起来
-        if (hasFocus) Nano.dismiss();
+        if (hasFocus) {
+            Ui.hideSystemBars(this);
+            Nano.dismiss();
+        }
     }
 
     @Override
@@ -864,6 +886,15 @@ public class MainActivity extends Activity
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // v1.98：机身音量键在 Retroid 固件里会被 PhoneWindowManager 转成广播，不改 STREAM_MUSIC；
+        // 这里先吃掉（按下调一档，抬起也吞掉避免系统再发广播 / 弹系统音量条）。
+        int vk = e.getKeyCode();
+        if (vk == KeyEvent.KEYCODE_VOLUME_UP || vk == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                onHardwareVolumeKey(vk == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
+            }
+            return true;
+        }
         // v1.75 修复：按键必须先走 handleKey，再进视图树。
         // 否则上屏 TextureView 可点击（点一下=暂停/播放）一旦拿到焦点，A/确认键会被它
         // 当成「点击」直接吃掉（不弹密码、不切卡片），Activity.onKeyDown 根本收不到。
@@ -879,8 +910,6 @@ public class MainActivity extends Activity
             }
             return super.dispatchKeyEvent(e);
         }
-        // v1.96：分路音量机型上音量键的抬起也吃掉，免得系统再弹一次音量面板
-        if (e.getAction() == KeyEvent.ACTION_UP && consumeSplitVolumeUp(e.getKeyCode())) return true;
         return super.dispatchKeyEvent(e);
     }
 
@@ -1027,8 +1056,11 @@ public class MainActivity extends Activity
     public boolean handleKey(int keyCode, int repeatCount) {
         android.util.Log.i("DualPlayer", "key=" + keyCode + " rc=" + repeatCount
                 + " dual=" + dualMode + " pick=" + bPickMode + " modal=" + modalOpen);
-        // v1.96：双屏分路音量机型（AYN Thor）：机身音量键在 App 内直接调「当前出声那一路」的 App 音量
-        if (handleSplitVolumeKey(keyCode)) return true;
+        // v1.98：音量键统一由 App 调总音量（dispatchKeyEvent 已优先拦一次，这里兜底其它调用方）
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            onHardwareVolumeKey(keyCode == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
+            return true;
+        }
         // 长按返回会连发一串 BACK，旧版每一发都往下退一层（列表→首页→退出），
         // 退出的瞬间 Gamma 的下屏桌面会顶上来并 force-stop 我们，覆盖层来不及还 → 全黑。
         // 所以长按只认第一下。
@@ -1181,7 +1213,7 @@ public class MainActivity extends Activity
                 return kidLrCombo(keyCode == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1);
             }
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                return false;   // 音量键交给系统
+                return true;   // 已在 handleKey 入口统一处理（App 调总音量）
             }
             // R2 = 家长设置入口（先输家长密码；改时间计划/换文件夹/改密码都在里面）
             if (keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
@@ -1823,6 +1855,38 @@ public class MainActivity extends Activity
             kidWatchSec = KidMode.restAfterSec(this) - 1;
             KidMode.setWatchSec(this, kidWatchSec);
         }
+        // 调试入口：--ez kid_test_setup true [--es kid_test_folder /sdcard/Movies/TestV] [--es kid_test_pin 1234]
+        // 直接写入一套测试用儿童配置（测试用：日常给孩子用还是走界面正常设置）
+        if (intent.getBooleanExtra("kid_test_setup", false)) {
+            String kf = intent.getStringExtra("kid_test_folder");
+            if (kf == null || kf.isEmpty()) kf = "/sdcard/Movies/TestV";
+            String kp = intent.getStringExtra("kid_test_pin");
+            if (kp == null || kp.length() != 4) kp = "1234";
+            KidMode.reset(this);
+            KidMode.setPin(this, kp);
+            KidMode.setDir(this, kf);
+            KidMode.setRestMin(this, 60);
+            KidMode.setDailyMin(this, 0);
+            KidMode.setWindow(this, -1, -1);
+            KidMode.setEnabled(this, true);
+            kidMode = true;
+            kidWatchSec = 0;
+            kidResting = false;
+            kidLockReason = 0;
+            kidLockPausedA = kidLockPausedB = false;
+            restPausedA = restPausedB = false;
+            setPlayersHold(false);
+            kidClockMin = -1;
+            shelfBuiltSig = "___";
+            shelfLoadedKey = "";
+            shelfIndex = 0;
+            page = PAGE_KID;
+            showCtl = false;
+            goKidHome();
+            toast(L.t("测试用儿童配置已写入"));
+            android.util.Log.i("DualPlayer", "kid test setup folder=" + kf);
+            return;
+        }
         if (intent.hasExtra("b_path")) debugBPath = intent.getStringExtra("b_path");
         String listFolder = intent.getStringExtra("list_folder");
         if (listFolder != null) {
@@ -1980,9 +2044,8 @@ public class MainActivity extends Activity
             screen = null;
             dualView = BottomActivity.instance.showDual(this, second.getView());
             if (dualView != null) {
-                // 双源面板里的亮度/音量滑条也按当前真实值落位（和单屏控制台同一份数据）
-                dualView.setGadgetValues(currentBrightPct(), volumePct());
-                dualView.setVolumeName(volumeName());
+                // 双源面板里的亮度/上屏/下屏音量滑条按当前真实值落位（和单屏控制台同一份数据）
+                dualView.setGadgetValues(currentBrightPct(), volumeTopPct(), volumeBotPct());
                 dualView.refreshBattery();
             }
             applyTarget();
@@ -2012,8 +2075,7 @@ public class MainActivity extends Activity
             }
             // 儿童模式顶部常显「第 k / N 集」；普通模式用默认标签「正在播放 · 上屏 A」。
             controls.setNotice(kidMode ? dualStateLine() : null);
-            controls.setGadgetValues(currentBrightPct(), volumePct());
-            controls.setVolumeName(volumeName());
+            controls.setGadgetValues(currentBrightPct(), volumeTopPct(), volumeBotPct());
             controls.refreshBattery();
             if (player != null) {
                 String cp = player.currentPath();
@@ -2117,23 +2179,26 @@ public class MainActivity extends Activity
         refreshGadget();
     }
 
-    /** 控制台「音量」滑条：0..100%，走系统媒体音量。 */
-    public void onVolumeSet(int pct) {
-        setVolumePct(Math.max(0, Math.min(100, pct)));
+    /** 控制台 / 双源面板「音量·上屏 A」滑条：只调上屏 A 那一路的 App 音量。 */
+    public void onVolumeTopSet(int pct) {
+        setScreenVolumePct(0, pct);
+        refreshGadget();
+    }
+
+    /** 控制台 / 双源面板「音量·下屏 B」滑条：只调下屏 B 那一路的 App 音量。 */
+    public void onVolumeBotSet(int pct) {
+        setScreenVolumePct(1, pct);
         refreshGadget();
     }
 
     private void refreshGadget() {
-        int b = currentBrightPct(), v = volumePct();
-        String vn = volumeName();
+        int b = currentBrightPct(), vt = volumeTopPct(), vb = volumeBotPct();
         if (controls != null) {
-            controls.setGadgetValues(b, v);
-            controls.setVolumeName(vn);
+            controls.setGadgetValues(b, vt, vb);
             controls.refreshBattery();
         }
         if (dualView != null) {
-            dualView.setGadgetValues(b, v);
-            dualView.setVolumeName(vn);
+            dualView.setGadgetValues(b, vt, vb);
             dualView.refreshBattery();
         }
     }
@@ -2835,7 +2900,7 @@ public class MainActivity extends Activity
         // 儿童休息 / 时间锁：上屏切到对应画面（即使刚才在放片，也盖掉视频画面）
         if (kidMode && kidResting) {
             stageView.setVideoActive(false);
-            stageView.setKidBlock(true, L.t("该休息一下啦"), L.t("让眼睛看看远处、眨眨眼\n休息结束请家长输入密码"), 0);
+            stageView.setKidBlock(true, L.t("该休息一下啦"), L.t("让眼睛看看远处、眨眨眼\n休息结束会自动继续播放"), 0);
             return;
         }
         if (kidMode && kidLockReason != 0) {
@@ -2863,6 +2928,7 @@ public class MainActivity extends Activity
             ShelfView.FocusInfo fi = shelf == null ? null : shelf.focusedInfo();
             if (fi != null) {
                 String meta = fi.dur.isEmpty() ? "" : L.t("时长 ") + fi.dur;
+                if (fi.watched) meta = meta.isEmpty() ? L.t("已看") : meta + " · " + L.t("已看");
                 String hint = kidMode ? L.t("A 播放 · B 返回 · 在下方继续挑选")
                         : (shelf != null && shelf.selMode()
                                 ? L.t("多选片单 · A 勾选/取消 · X 全选 · Y 删除选中 · B 完成")
@@ -2969,15 +3035,15 @@ public class MainActivity extends Activity
         }
     };
 
-    /** 休息层回调：倒计时结束，弹家长密码解锁。 */
+    /** 休息层回调（v1.97）：倒计时结束自动收起并恢复播放，不再弹家长密码。 */
     private final KidRestView.Listener kidRestListener = new KidRestView.Listener() {
         @Override
-        public void onNeedPin() {
-            openKidPin(4);
+        public void onRestDone() {
+            onKidRestDone();
         }
     };
 
-    /** 时间锁回调：锁屏按 A = 输密码；选择态 = 再给 10 分钟 / 今天解除 / 保持锁定。 */
+    /** 时间锁回调：锁屏按 A = 输密码；选择态 = 再给 X 分钟 / 今天解除 / 保持锁定。 */
     private final KidLockView.Listener kidLockListener = new KidLockView.Listener() {
         @Override
         public void onUnlockRequest() {
@@ -2985,10 +3051,11 @@ public class MainActivity extends Activity
         }
 
         @Override
-        public void onChoose(int which) {
+        public void onChoose(int which, int addMin) {
             if (which == 0) {
-                KidMode.grantTempPass(MainActivity.this, 10 * 60 * 1000L);
-                toast(L.t("再给 10 分钟 · 到时会再次锁住"));
+                if (addMin <= 0) addMin = 10;
+                KidMode.grantTempPass(MainActivity.this, addMin * 60 * 1000L);
+                toast(L.t("再给 ") + addMin + L.t(" 分钟 · 到时会再次锁住"));
                 unlockKid();
             } else if (which == 1) {
                 KidMode.setTodayFree(MainActivity.this, true);
@@ -3096,6 +3163,33 @@ public class MainActivity extends Activity
             clearShelfSearch(true);
         }
     };
+
+    /**
+     * v1.97：护眼休息倒计时结束 → 自动收起并恢复刚才为休息暂停的那一路，不再要家长密码。
+     * 如果此刻恰好撞上每日时长 / 可看时段锁，则交给时间锁（那时才需要家长密码）。
+     */
+    private void onKidRestDone() {
+        if (!kidResting) return;
+        kidResting = false;
+        kidWatchSec = 0;
+        KidMode.setWatchSec(this, 0);
+        if (BottomActivity.instance != null) BottomActivity.instance.hideKidRest();
+        boolean heldByRestA = restPausedA, heldByRestB = restPausedB;
+        restPausedA = restPausedB = false;
+        releaseKidHoldIfUnlocked();
+        evaluateKidLock();     // 休息结束如果正好到点/出时段，直接上时间锁
+        if (kidLockReason != 0) {
+            // 本来休息完该恢复的那一路，现在被时间锁接管：交给解锁时恢复
+            kidLockPausedA = heldByRestA;
+            kidLockPausedB = heldByRestB;
+        } else {
+            resumeHeldPlayback(heldByRestA, heldByRestB);
+        }
+        updateIdle();
+        toast(L.t("休息结束 · 已自动继续播放"));
+        android.util.Log.i("DualPlayer", "kid rest auto-resumed A=" + heldByRestA + " B=" + heldByRestB
+                + " lock=" + kidLockReason);
+    }
 
     private void openKidPin(int purpose) {
         kidPinPurpose = purpose;
@@ -3246,6 +3340,8 @@ public class MainActivity extends Activity
         kidResting = false;
         kidLockReason = 0;
         kidLockPausedA = kidLockPausedB = false;
+        restPausedA = restPausedB = false;
+        setPlayersHold(false);   // v1.97：进入后马上 evaluateKidLock 决定要不要重新挂起
         KidMode.setEnabled(this, true);
         kidClockMin = -1;
         shelfBuiltSig = "___";
@@ -3272,9 +3368,11 @@ public class MainActivity extends Activity
             BottomActivity.instance.hideKidLock();
             BottomActivity.instance.hideKidSettings();
         }
-        try { if (kidLockPausedA && player != null) player.toggle(); } catch (Throwable t) { }
-        try { if (kidLockPausedB && second != null) second.toggle(); } catch (Throwable t) { }
+        boolean a = kidLockPausedA || restPausedA, b = kidLockPausedB || restPausedB;
         kidLockPausedA = kidLockPausedB = false;
+        restPausedA = restPausedB = false;
+        setPlayersHold(false);   // v1.97：退出儿童模式解除挂起，再恢复被暂停的那几路
+        resumeHeldPlayback(a, b);
         goScene();
         toast(L.t("已退出儿童模式"));
         android.util.Log.i("DualPlayer", "kid mode OFF");
@@ -3361,6 +3459,7 @@ public class MainActivity extends Activity
         shelf.setKidMode(page == PAGE_KID);
         if (page == PAGE_KID) shelf.setKidChip(kidLimitChip());
         shelf.setNowTitle(playing ? nowTitle() : null);
+        shelf.refreshSeen();   // v1.98：回到片单时刷新「已看」标记 / 未看完的进度条
         WatchProgress.Entry rp = WatchProgress.latest(MainActivity.this);
         String rl = "";
         if (rp != null && rp.path != null) {
@@ -3873,6 +3972,31 @@ public class MainActivity extends Activity
 
     /* ---------------- 时间锁（每日时长 / 可看时段） ---------------- */
 
+    /** v1.97：儿童时间锁 / 护眼休息正在生效 → 两路播放器都必须挂起。 */
+    private boolean kidBlocking() {
+        return kidMode && (kidLockReason != 0 || kidResting);
+    }
+
+    private void setPlayersHold(boolean h) {
+        if (player != null) player.setHold(h);
+        if (second != null) second.setHold(h);
+    }
+
+    /** 锁 / 休息都解除后放开两路播放器的 hold。 */
+    private void releaseKidHoldIfUnlocked() {
+        if (!kidBlocking()) setPlayersHold(false);
+    }
+
+    /** 恢复之前被儿童锁 / 休息按住的那几路（只恢复本来在播的）。 */
+    private void resumeHeldPlayback(boolean a, boolean b) {
+        try {
+            if (a && player != null && !player.isPlaying()) player.toggle();
+        } catch (Throwable t) { }
+        try {
+            if (b && second != null && !second.isPlaying()) second.toggle();
+        } catch (Throwable t) { }
+    }
+
     /** 每秒复核：该锁就暂停 + 盖锁层；限制解除（时段到了 / 跨天）自动放行。 */
     private void evaluateKidLock() {
         if (!kidMode) return;
@@ -3887,13 +4011,14 @@ public class MainActivity extends Activity
         if (r == kidLockReason && BottomActivity.instance != null && BottomActivity.instance.kidLockShown()) return;
         kidLockReason = r;
         if (!kidResting) {
-            kidLockPausedA = kidLockPausedB = false;
-            try {
-                if (player != null && player.isPlaying()) { player.toggle(); kidLockPausedA = true; }
-            } catch (Throwable t) { }
-            try {
-                if (second != null && second.isPlaying()) { second.pause(); kidLockPausedB = true; }
-            } catch (Throwable t) { }
+            boolean aPlay = player != null && player.isPlayingRaw();
+            boolean bPlay = second != null && second.isPlayingRaw();
+            kidLockPausedA = aPlay;
+            kidLockPausedB = bPlay;
+            // 先挂起再暂停：preparing 中的那一路 prepare 完也不会自己 start
+            setPlayersHold(true);
+            if (player != null) player.pause();
+            if (second != null) second.pause();
             showKidLockOverlay(r);
         }
         updateIdle();
@@ -3915,17 +4040,16 @@ public class MainActivity extends Activity
         android.util.Log.i("DualPlayer", "kid lock shown reason=" + r);
     }
 
-    /** 解除时间锁（家长放行 / 限制自然解除）：恢复被锁暂停的那一路。 */
+    /** 解除时间锁（家长放行 / 限制自然解除）：放开 hold，并恢复被锁暂停的那一路。 */
     private void unlockKid() {
         boolean hadLock = kidLockReason != 0
                 || (BottomActivity.instance != null && BottomActivity.instance.kidLockShown());
+        boolean a = kidLockPausedA, b = kidLockPausedB;
         kidLockReason = 0;
-        if (BottomActivity.instance != null) BottomActivity.instance.hideKidLock();
-        if (hadLock) {
-            try { if (kidLockPausedA && player != null && !player.isPlaying()) player.toggle(); } catch (Throwable t) { }
-            try { if (kidLockPausedB && second != null && !second.isPlaying()) second.toggle(); } catch (Throwable t) { }
-        }
         kidLockPausedA = kidLockPausedB = false;
+        if (BottomActivity.instance != null) BottomActivity.instance.hideKidLock();
+        releaseKidHoldIfUnlocked();
+        if (hadLock) resumeHeldPlayback(a, b);
         if (page == PAGE_KID && shelf != null) {
             shelf.setKidChip(kidLimitChip());
             shelf.invalidate();
@@ -3934,8 +4058,8 @@ public class MainActivity extends Activity
     }
 
     /**
-     * 护眼休息触发：暂停播放 + 盖休息层。
-     * （注意：rest 倒计时结束后要家长密码，和「每日时长/时段」的时间锁是两套，互不替代）
+     * 护眼休息触发：挂起并暂停播放 + 盖休息层。
+     * v1.97：倒计时结束自动恢复（onKidRestDone），不再要家长密码；时间锁仍照旧要密码。
      */
     private void triggerRest() {
         if (kidResting) return;
@@ -3949,13 +4073,13 @@ public class MainActivity extends Activity
     }
 
     private void pauseForRest() {
-        restPausedA = restPausedB = false;
-        try {
-            if (player != null && player.isPlaying()) { player.toggle(); restPausedA = true; }
-        } catch (Throwable t) { }
-        try {
-            if (second != null && second.isPlaying()) { second.pause(); restPausedB = true; }
-        } catch (Throwable t) { }
+        boolean aPlay = player != null && player.isPlayingRaw();
+        boolean bPlay = second != null && second.isPlayingRaw();
+        restPausedA = aPlay;
+        restPausedB = bPlay;
+        setPlayersHold(true);
+        if (player != null) player.pause();
+        if (second != null) second.pause();
     }
 
     /* ---------------- 家长设置（场景层 → 儿童守护 → 家长设置） ---------------- */
@@ -4050,7 +4174,7 @@ public class MainActivity extends Activity
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : ws), true));
         out.add(new KidSettingsView.Item(L.t("可看时段 · 结束"), L.t("半小时步进 · 支持跨零点（如 20:00–07:00）"),
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : we), true));
-        out.add(new KidSettingsView.Item(L.t("连续观看休息"), L.t("连续看到点休息 20 秒，之后需家长密码"),
+        out.add(new KidSettingsView.Item(L.t("连续观看休息"), L.t("连续看到点休息 20 秒，之后自动继续播放"),
                 L.t("每 ") + KidMode.restMin(this) + L.t(" 分钟"), true));
         out.add(new KidSettingsView.Item(L.t("修改家长密码"), L.t("换成新的 4 位数字"), L.t("修改 ›"), false));
         out.add(new KidSettingsView.Item(L.t("完成"), kidMode ? L.t("回到儿童片单首页") : L.t("回到场景层"), "", false));
@@ -4092,7 +4216,7 @@ public class MainActivity extends Activity
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : ws), true));
         out.add(new KidSettingsView.Item(L.t("可看时段 · 结束"), L.t("半小时步进 · 支持跨零点（如 20:00–07:00）"),
                 KidMode.timeLabel(ws < 0 || we < 0 ? -1 : we), true));
-        out.add(new KidSettingsView.Item(L.t("连续观看休息"), L.t("连续看到点休息 20 秒，结束需家长密码"),
+        out.add(new KidSettingsView.Item(L.t("连续观看休息"), L.t("连续看到点休息 20 秒，结束自动继续播放"),
                 L.t("每 ") + KidMode.restMin(this) + L.t(" 分钟"), true));
         out.add(new KidSettingsView.Item(L.t("开始儿童模式"), L.t("进儿童片单首页 · 首页顶部常显时间计划，R2 可改"), L.t("A 开始"), false));
         return out;
@@ -5666,6 +5790,13 @@ public class MainActivity extends Activity
     }
 
     private void startPlayback(String path, List<String> playlist, int idx) {
+        if (kidMode) {
+            evaluateKidLock();
+            if (kidBlocking()) {
+                toast(L.t("现在不能看 · 请家长解锁"));
+                return;
+            }
+        }
         if (dualMode) onExitDual();
         if (player != null) {
             player.release();
@@ -5674,7 +5805,8 @@ public class MainActivity extends Activity
         }
         player = new PlayerController(this, this);
         player.setSpeed(playSpeed);
-        // v1.96：上屏 A 归音源路由管（分路音量机型上单屏播放也按 App 音量给增益）
+        player.setHold(kidBlocking());   // v1.97：儿童锁/休息生效时不自动起播
+        // v1.97：上屏 A 归音源路由管（按「上屏音量」App 增益输出，系统媒体音量顶满）
         AudioRouting.top = player;
         AudioRouting.mode = AudioRouting.MODE_A;
         AudioRouting.apply();
@@ -5992,6 +6124,7 @@ public class MainActivity extends Activity
         idx = useIdx;
         second = new SecondPlayer(BottomActivity.instance, this);
         second.setSpeed(playSpeed);   // 沿用面板里选的倍速
+        second.setHold(kidBlocking());   // v1.97：正常进双源为 false；被儿童锁/休息挡住时不起播
         // 所有下屏开播路径（续播 / 换片 / 上一集下一集 / 自动连播）都过这道闸：两路 4K 一律拦下
         second.setGuard(new SecondPlayer.Guard() {
             public String reasonFor(String p) {
@@ -6271,7 +6404,7 @@ public class MainActivity extends Activity
     public void onAudioCycle() {
         AudioRouting.cycle();
         if (dualView != null) dualView.setAudio(AudioRouting.name());
-        refreshGadget();   // v1.96：音源切了，音量滑条跟着换到新的出声那一路
+        refreshGadget();   // 音源切换后两路独立音量值不变，只刷新面板读数
     }
     public void onPickB() { openPick(); }
 
@@ -6585,7 +6718,7 @@ public class MainActivity extends Activity
         }
 
         dualBlockMsg = null;
-        if (dualView != null) dualView.setGadgetValues(currentBrightPct(), volumePct());
+        if (dualView != null) dualView.setGadgetValues(currentBrightPct(), volumeTopPct(), volumeBotPct());
         renderBottom(0);
         hudFlash(L.t("上下屏已对调"), true, 1800);
         if (dualView != null) dualView.showBanner(L.t("⇅ 上下屏已对调"), 1600);
@@ -6771,6 +6904,11 @@ public class MainActivity extends Activity
             if (kidMode) controls.setNotice(dualStateLine());
         }
         if (screen != null) screen.setNowPlaying(title);
+        // v1.98：儿童片单上方的「正在播放」条：自动切下一集时也同步刷新标题 / 已看标记
+        if (shelf != null && (page == PAGE_KID || page == PAGE_HOME)) {
+            shelf.setNowTitle(playing ? nowTitle() : null);
+            shelf.refreshSeen();
+        }
         if (dualMode && dualTarget == 0 && dualView != null) {
             dualView.setTitle(L.t("上屏 A · ") + title);   // 面板切到 A 时，显示上屏的片
             dualView.setBInfo(durationMs);

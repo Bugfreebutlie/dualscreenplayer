@@ -11,16 +11,18 @@ import android.widget.TextView;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 /**
- * 护眼休息层：连续看满 20 分钟自动盖上来，暂停播放，倒计时 20 秒。
- * 倒计时结束后必须家长密码才能继续（孩子按 B / A 都出不去）。
+ * 护眼休息层：连续看满设定时长自动盖上来，暂停播放，倒计时 20 秒。
+ *
+ * v1.97：倒计时结束自动收起并恢复播放，不需要家长密码；
+ * 只有每日总时长用完 / 不在可看时段（KidLockView 时间锁）才要家长密码。
  *
  * 叠在下屏最上层，下面的播放画面保持不动（只是被暂停）。
  */
 public class KidRestView extends LinearLayout {
 
     public interface Listener {
-        /** 倒计时结束，请求家长密码解锁（MainActivity 弹出 PIN 键盘）。 */
-        void onNeedPin();
+        /** 倒计时结束：自动收起休息层并恢复播放（不再弹家长密码）。 */
+        void onRestDone();
     }
 
     private final Listener listener;
@@ -28,7 +30,7 @@ public class KidRestView extends LinearLayout {
     private TextView countView;
     private TextView msgView;
     private int left;
-    private boolean unlocked;
+    private boolean done;
 
     public KidRestView(Context c, Listener l) {
         super(c);
@@ -82,15 +84,16 @@ public class KidRestView extends LinearLayout {
 
     /** 开始一次休息：重置倒计时。 */
     public void start() {
-        unlocked = false;
+        ui.removeCallbacks(ticker);
+        done = false;
         left = KidMode.REST_COUNTDOWN_SEC;
-        msgView.setText(L.t("倒计时结束后，需要家长密码才能继续"));
+        msgView.setText(L.t("倒计时结束后自动继续播放"));
         tick();
     }
 
     private final Runnable ticker = new Runnable() {
         public void run() {
-            if (unlocked) return;
+            if (done) return;
             left--;
             tick();
         }
@@ -102,28 +105,27 @@ public class KidRestView extends LinearLayout {
             ui.postDelayed(ticker, 1000);
         } else {
             countView.setText("✓");
-            msgView.setText(L.t("按 A 输入家长密码继续观看"));
+            msgView.setText(L.t("休息结束，自动继续播放"));
+            if (done) return;
+            done = true;
+            // 显示一下 ✓ 再收起（约 0.45 秒），避免画面突然跳变
+            ui.postDelayed(new Runnable() {
+                public void run() {
+                    if (listener != null) listener.onRestDone();
+                }
+            }, 450);
         }
     }
 
-    /** 倒计时是否已结束（MainActivity 据此决定 A 键是否响应）。 */
-    public boolean ready() {
-        return !unlocked && left <= 0;
-    }
-
-    /** 孩子按 A/B：倒计时没结束就吞掉；结束了按 A 去输家长密码（取消了还能再按 A 重开）。 */
+    /** 休息期间孩子按任何键都吞掉；倒计时到自动恢复，不需要按键。 */
     public boolean onKey(boolean isA) {
-        if (!ready() && !unlocked) return true;   // 休息中，一律吞掉
-        if (isA) {
-            unlocked = true;
-            if (listener != null) listener.onNeedPin();
-        }
         return true;
     }
 
-    /** 家长密码通过后由 MainActivity 调用，停掉计时回调。 */
+    /** 收起 / 重建时停掉计时回调。 */
     public void stop() {
-        unlocked = true;
+        done = true;
         ui.removeCallbacks(ticker);
+        ui.removeCallbacksAndMessages(null);
     }
 }

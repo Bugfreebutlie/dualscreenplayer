@@ -88,6 +88,21 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
     /** 解码看门狗：这么久还没 prepared 就认定第二路解码器起不来，给提示而不是干等。 */
     private static final long PREPARE_TIMEOUT_MS = 9000;
     private float volume = 0f;   // 默认静音，由 AudioRouting 决定
+    /** v1.97：儿童时间锁 / 护眼休息期间挂起：不许开播、不许自动连播下一集、不许 toggle 起播。 */
+    private boolean hold;
+
+    public void setHold(boolean h) {
+        hold = h;
+    }
+
+    public boolean isHeld() {
+        return hold;
+    }
+
+    /** 底层 MediaPlayer 真实是否在出声（不受 hold 影响，兜底静音用）。 */
+    public boolean isPlayingRaw() {
+        try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; }
+    }
 
     private final Runnable ticker = new Runnable() {
         public void run() {
@@ -346,6 +361,15 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
                         Log.i(TAG, "B resume seek -> " + openStartMs + "ms");
                         openStartMs = -1;
                     }
+                    if (hold) {
+                        // v1.97：挂起中只准备不播，杜绝锁屏后下屏这一路还在后台出声
+                        Log.i(TAG, "B prepared but held (kid gate)");
+                        if (cb != null) {
+                            cb.onBInfo(new File(path).getName(), dur);
+                            cb.onBPlaying(false);
+                        }
+                        return;
+                    }
                     try { m.start(); } catch (Exception ignored) {}
                     applySpeed();
                     if (cb != null) {
@@ -366,6 +390,11 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
             p.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 public void onCompletion(MediaPlayer m) {
                     if (token != prepareToken) return;
+                    // v1.97：挂起期间不许自动连播下一集（否则锁屏/休息后 B 路仍在后台响）
+                    if (hold) {
+                        if (cb != null) cb.onBPlaying(false);
+                        return;
+                    }
                     if (index + 1 < playlist.size()) {
                         String why = blockedReason(playlist.get(index + 1));
                         if (why != null) {          // 自动连播的下一集是 4K：停在这里并说明
@@ -425,6 +454,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
     }
 
     public void toggle() {
+        if (hold) return;
         if (mp == null || !prepared) return;
         try {
             if (mp.isPlaying()) { pause(); }
@@ -627,7 +657,7 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
         } catch (Exception ignored) {}
     }
 
-    public boolean isPlaying() { try { return mp != null && mp.isPlaying(); } catch (Exception e) { return false; } }
+    public boolean isPlaying() { try { return !hold && mp != null && mp.isPlaying(); } catch (Exception e) { return false; } }
     public long position() { try { return mp == null ? 0 : mp.getCurrentPosition(); } catch (Exception e) { return 0; } }
     public long duration() { try { return mp == null ? 0 : mp.getDuration(); } catch (Exception e) { return 0; } }
 

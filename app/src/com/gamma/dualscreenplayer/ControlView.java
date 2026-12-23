@@ -70,8 +70,11 @@ public class ControlView extends LinearLayout {
         /** 亮度滑条：目标百分比 5..100。 */
         void onBrightnessSet(int pct);
 
-        /** 音量滑条：目标百分比 0..100。 */
-        void onVolumeSet(int pct);
+        /** 上屏 A 音量滑条：目标百分比 0..100（只改 A 那一路 App 增益）。 */
+        void onVolumeTopSet(int pct);
+
+        /** 下屏 B 音量滑条：目标百分比 0..100（只改 B 那一路 App 增益）。 */
+        void onVolumeBotSet(int pct);
 
         /** 倍速按钮：在 0.75× / 1.0× / 1.25× / 1.5× / 2.0× 之间切换（v1.88）。 */
         void onSpeedCycle();
@@ -113,7 +116,9 @@ public class ControlView extends LinearLayout {
     private TileBtn stopBtn;
     private TileBtn quitBtn;
     private GadgetSlider brightSlider;
-    private GadgetSlider volSlider;
+    /** v1.97：上屏 A / 下屏 B 分开两条音量滑条（各自 MediaPlayer 独立增益）。 */
+    private GadgetSlider volTopSlider;
+    private GadgetSlider volBotSlider;
 
     private boolean playing = false;
     private String stateText = L.t("正在播放");
@@ -140,6 +145,7 @@ public class ControlView extends LinearLayout {
         static final int K_SEEK = 1;
         static final int K_BRIGHT = 2;
         static final int K_VOL = 3;
+        static final int K_VOL_B = 4;
 
         final View v;
         final int kind;
@@ -155,6 +161,7 @@ public class ControlView extends LinearLayout {
     private final java.util.List<Nav> rowBtns = new java.util.ArrayList<>();
     private final java.util.List<Nav> rowBright = new java.util.ArrayList<>();
     private final java.util.List<Nav> rowVol = new java.util.ArrayList<>();
+    private final java.util.List<Nav> rowVolB = new java.util.ArrayList<>();
     private final java.util.List<Nav> rowDual = new java.util.ArrayList<>();
     private final java.util.List<Nav> rowExit = new java.util.ArrayList<>();
     private int navRow = -1;
@@ -353,23 +360,40 @@ public class ControlView extends LinearLayout {
             }
         });
         LayoutParams bLp = new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        bLp.rightMargin = dp(6);
+        bLp.rightMargin = dp(4);
         gadgetRow.addView(brightSlider, bLp);
 
-        volSlider = new GadgetSlider(getContext(), SCALE, L.t("音量"), 0, 100, 5);
-        volSlider.setValue(50);
-        volSlider.setListener(new GadgetSlider.Listener() {
+        // v1.97：上屏 / 下屏音量分开两条，互不影响；机身音量键管系统总音量
+        volTopSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·上屏 A"), 0, 100, 5);
+        volTopSlider.setValue(100);
+        volTopSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
-                if (listener != null) listener.onVolumeSet(value);
+                if (listener != null) listener.onVolumeTopSet(value);
             }
 
             public void onDragState(GadgetSlider s, boolean dragging) {
                 gadgetDrag = dragging;
             }
         });
-        LayoutParams vLp = new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        vLp.leftMargin = dp(6);
-        gadgetRow.addView(volSlider, vLp);
+        LayoutParams vtLp = new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        vtLp.leftMargin = dp(4);
+        vtLp.rightMargin = dp(4);
+        gadgetRow.addView(volTopSlider, vtLp);
+
+        volBotSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·下屏 B"), 0, 100, 5);
+        volBotSlider.setValue(100);
+        volBotSlider.setListener(new GadgetSlider.Listener() {
+            public void onValueChanged(GadgetSlider s, int value) {
+                if (listener != null) listener.onVolumeBotSet(value);
+            }
+
+            public void onDragState(GadgetSlider s, boolean dragging) {
+                gadgetDrag = dragging;
+            }
+        });
+        LayoutParams vbLp = new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        vbLp.leftMargin = dp(4);
+        gadgetRow.addView(volBotSlider, vbLp);
 
         // 弹性空白：把底部两排按钮稳稳压在屏幕下沿，页面永远不溢出
         addView(new View(getContext()), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -488,6 +512,7 @@ public class ControlView extends LinearLayout {
         rowBtns.clear();
         rowBright.clear();
         rowVol.clear();
+        rowVolB.clear();
         rowDual.clear();
         rowExit.clear();
 
@@ -498,8 +523,10 @@ public class ControlView extends LinearLayout {
         rowBtns.add(new Nav(playBtn, Nav.K_BTN));
         rowBtns.add(new Nav(fwd10, Nav.K_BTN));
         rowBtns.add(new Nav(nextBtn, Nav.K_BTN));
+        // 三张滑条卡在同一视觉行里，但作为三个逻辑落点：↑↓ 逐个换，←→ 调当前那条
         rowBright.add(new Nav(brightSlider, Nav.K_BRIGHT));
-        rowVol.add(new Nav(volSlider, Nav.K_VOL));
+        rowVol.add(new Nav(volTopSlider, Nav.K_VOL));
+        rowVolB.add(new Nav(volBotSlider, Nav.K_VOL_B));
         if (!kidMode && dualBtn != null) {
             rowDual.add(new Nav(restartBtn, Nav.K_BTN));
             rowDual.add(new Nav(speedBtn, Nav.K_BTN));
@@ -515,11 +542,13 @@ public class ControlView extends LinearLayout {
         rows.add(rowBtns);
         rows.add(rowBright);
         rows.add(rowVol);
+        rows.add(rowVolB);
         if (!rowDual.isEmpty()) rows.add(rowDual);
         rows.add(rowExit);
         lastCol = new int[Math.max(1, rows.size())];
         if (rows.size() > 1) lastCol[1] = 2;   // 五键行默认回播放键
-        if (rows.size() > 4 && rows.get(4) == rowDual) lastCol[4] = 0;
+        // 原来双源入口行的下标 4 现在是下屏音量行；最后一个附加行改为按实际位置落最左
+        if (!rowDual.isEmpty()) lastCol[rows.size() - 2] = 0;
     }
 
     private void applyMetrics() {
@@ -596,13 +625,17 @@ public class ControlView extends LinearLayout {
             }
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (cur.kind == Nav.K_SEEK) { nudge(-10); return true; }
-                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL) { slide(cur, -1); return true; }
+                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL || cur.kind == Nav.K_VOL_B) {
+                    slide(cur, -1); return true;
+                }
                 navCol = (navCol - 1 + row.size()) % row.size();
                 paintNav();
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (cur.kind == Nav.K_SEEK) { nudge(10); return true; }
-                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL) { slide(cur, 1); return true; }
+                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL || cur.kind == Nav.K_VOL_B) {
+                    slide(cur, 1); return true;
+                }
                 navCol = (navCol + 1) % row.size();
                 paintNav();
                 return true;
@@ -613,7 +646,7 @@ public class ControlView extends LinearLayout {
                     if (listener != null) listener.onPlayPause();
                     return true;
                 }
-                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL) {
+                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL || cur.kind == Nav.K_VOL_B) {
                     return true;        // 滑条行：A 不起作用，用 ←→ 调值（防误触）
                 }
                 cur.v.performClick();
@@ -677,26 +710,21 @@ public class ControlView extends LinearLayout {
         ((GadgetSlider) cur.v).step(dir);
     }
 
-    /** v1.96：分路音量机型上，音量滑条标题跟着当前出声那一路走。 */
-    public void setVolumeName(String n) {
-        if (volSlider != null) volSlider.setName(n);
+    /** 外部状态变化时同步三条滑条卡片（亮度 5..100，上屏/下屏音量 0..100）。 */
+    public void setGadgetValues(int brightPct, int volTopPct, int volBotPct) {
+        int b = Math.max(5, Math.min(100, brightPct));
+        int vt = Math.max(0, Math.min(100, volTopPct));
+        int vb = Math.max(0, Math.min(100, volBotPct));
+        if (!gadgetDrag) {
+            if (brightSlider != null) brightSlider.setValue(b);
+            if (volTopSlider != null) volTopSlider.setValue(vt);
+            if (volBotSlider != null) volBotSlider.setValue(vb);
+        }
     }
-
-    /** v1.96：刷新信息卡右上角的电量百分比。 */
     public void refreshBattery() {
         if (battView == null) return;
         String t = Batt.text(getContext());
         if (!t.equals(battView.getText().toString())) battView.setText(t);
-    }
-
-    /** 外部状态变化时同步两张滑条卡片（亮度 5..100，音量 0..100）。 */
-    public void setGadgetValues(int brightPct, int volPct) {
-        int b = Math.max(5, Math.min(100, brightPct));
-        int v = Math.max(0, Math.min(100, volPct));
-        if (!gadgetDrag) {
-            if (brightSlider != null) brightSlider.setValue(b);
-            if (volSlider != null) volSlider.setValue(v);
-        }
     }
 
     private static final float SCALE = 960f / 522f;

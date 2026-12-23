@@ -196,11 +196,14 @@ public class BottomActivity extends Activity {
         if (b == null && moveToSecondaryIfNeeded()) return;
         // 别让下屏因为「无触摸」自己暗掉（暗掉后一碰就会弹 Gamma 的控制中心盖住界面）
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // v1.97：隐藏底部 48px 系统导航栏，操作台铺满 1280x960，底部不再留黑条
+        Ui.hideSystemBars(this);
         container = new FrameLayout(this);
         container.setBackgroundColor(Ui.BG);
         setContentView(container, new android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        Ui.hideSystemBars(this);
         instance = this;
         Nano.dismiss();
         Log.i(TAG, "bottom activity created on display " + displayId());
@@ -210,6 +213,7 @@ public class BottomActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Nano.uiVisible(this);
+        Ui.hideSystemBars(this);
         // 兜底：窗口在我们不知情的时候被搬屏了，自己也搬回来
         if (!moving && isOnPrimary()) moveToSecondaryIfNeeded();
     }
@@ -242,9 +246,15 @@ public class BottomActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
-        // v1.96：分路音量机型上，音量键的抬起也吃掉，免得系统半路再弹一次音量面板
-        if (e.getAction() == KeyEvent.ACTION_UP && MainActivity.inst != null
-                && MainActivity.inst.consumeSplitVolumeUp(e.getKeyCode())) return true;
+        // v1.98：音量键由 App 接管调总音量（下屏窗口收到也转给主界面，按下/抬起都吞掉）
+        int vk = e.getKeyCode();
+        if (vk == KeyEvent.KEYCODE_VOLUME_UP || vk == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                MainActivity m = MainActivity.inst;
+                if (m != null) m.onHardwareVolumeKey(vk == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
+            }
+            return true;
+        }
         // 有些手柄固件把 A 键报成 BUTTON_A，而 View / 我们的导航只认 DPAD_CENTER，
         // 不归一化的话「按 A 点按钮」永远没反应。这里统一换成 DPAD_CENTER。
         int code = e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A
@@ -488,6 +498,7 @@ public class BottomActivity extends Activity {
     /** 护眼休息层：叠在最上层，暂停的播放画面留在下面。 */
     public KidRestView showKidRest(KidRestView.Listener l) {
         if (container == null) return null;
+        boolean fresh = kidRestView == null;
         if (kidRestView == null) kidRestView = new KidRestView(this, l);
         if (kidRestView.getParent() != container) {
             container.addView(kidRestView, new FrameLayout.LayoutParams(
@@ -495,6 +506,11 @@ public class BottomActivity extends Activity {
         }
         kidRestView.bringToFront();
         kidRestView.start();
+        if (fresh) {
+            // v1.97：淡入，避免休息层突然糊在画面上
+            kidRestView.setAlpha(0f);
+            kidRestView.animate().alpha(1f).setDuration(200).start();
+        }
         return kidRestView;
     }
 
@@ -649,12 +665,19 @@ public class BottomActivity extends Activity {
     /** 时间锁 / 解锁选择（覆盖层，叠在最上面）。 */
     public KidLockView showKidLock(KidLockView.Listener l) {
         if (container == null) return null;
+        boolean fresh = kidLockView == null;
         if (kidLockView == null) kidLockView = new KidLockView(this, l);
         if (kidLockView.getParent() != container) {
             container.addView(kidLockView, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
         kidLockView.bringToFront();
+        if (fresh) {
+            // v1.97：淡入 180ms，锁屏盖上来更顺滑
+            kidLockView.animate().cancel();
+            kidLockView.setAlpha(0f);
+            kidLockView.animate().alpha(1f).setDuration(180).start();
+        }
         return kidLockView;
     }
 

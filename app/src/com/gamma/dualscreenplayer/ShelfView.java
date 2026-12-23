@@ -46,6 +46,8 @@ public class ShelfView extends View {
     public static final int AREA_RAIL = 1;
     public static final int AREA_GRID = 2;
     public static final int AREA_RIBBON = 3;
+    /** v1.98：儿童模式「正在播放」条（可按 ↑ 落上来，A 回控制台）。 */
+    public static final int AREA_NOW = 4;
 
     public interface Listener {
         /** 片单匣焦点移到 index（index == playlists.size() 表示「＋ 添加文件夹片单」这一项）。 */
@@ -85,6 +87,8 @@ public class ShelfView extends View {
         public Bitmap cover;
         public int index = 0;
         public int total = 0;
+        /** v1.98：这一集是否已经完整看过（实际播放累计 ≥95%）。 */
+        public boolean watched;
     }
 
     /** 一张片单（folder：kind=0 文件夹片单，path 有效；manual：kind=1 手动片单，ref 是 Library 下标）。 */
@@ -102,6 +106,9 @@ public class ShelfView extends View {
         String name;
         Bitmap thumb;
         String dur;
+        boolean watched;      // v1.98：已看（实际播完 ≥95%）
+        long playedMs;        // v1.98：累计实际播放时长（快进/拖动不计）
+        long durMs;
     }
 
     private static final class Thumb {
@@ -154,6 +161,7 @@ public class ShelfView extends View {
 
     private final RectF[] topRects = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
     private final RectF setRect = new RectF();     // 儿童模式右下「R2 家长设置」
+    private final RectF nowBarRect = new RectF();  // v1.98：儿童模式「正在播放 / 回播放台」条
 
     private boolean kidMode;
     private String kidChip = "";
@@ -298,6 +306,7 @@ public class ShelfView extends View {
         fi.cover = it.thumb;
         fi.index = gridFocus;
         fi.total = items.size();
+        fi.watched = it.watched;
         return fi;
     }
 
@@ -484,7 +493,7 @@ public class ShelfView extends View {
     public void setKidMode(boolean kid) {
         if (kidMode == kid) return;
         kidMode = kid;
-        area = kid ? AREA_GRID : area;
+        if (kid || area == AREA_NOW) area = AREA_GRID;
         invalidate();
     }
 
@@ -494,8 +503,19 @@ public class ShelfView extends View {
     }
 
     public void setNowTitle(String title) {
-        this.nowTitle = title == null ? "" : title;
+        String nt = title == null ? "" : title;
+        if (nt.equals(nowTitle)) return;
+        boolean wasBar = kidMode && !nowTitle.isEmpty();
+        nowTitle = nt;
+        boolean nowBar = nowBarVisible();
+        if (!nowBar && area == AREA_NOW) area = AREA_GRID;
+        if (wasBar != nowBar) ensureVisible(false);
         invalidate();
+    }
+
+    /** v1.98：儿童模式正在播放时，在顶栏下面常显「正在播放：剧名 + 回播放台」条。 */
+    private boolean nowBarVisible() {
+        return kidMode && nowTitle != null && !nowTitle.isEmpty();
     }
 
     /* ---- 多选片单（普通模式） ---- */
@@ -644,6 +664,7 @@ public class ShelfView extends View {
         }
         String sig = sb.toString();
         if (sig.equals(signature)) {
+            refreshSeen();
             invalidate();
             notifyFocus();
             return;
@@ -653,9 +674,30 @@ public class ShelfView extends View {
         allItems.addAll(next);
         if (sortDesc && allItems.size() > 1) java.util.Collections.reverse(allItems);
         rebuildFiltered(true);
+        refreshSeen();
         loadThumbs();
         invalidate();
         notifyFocus();
+    }
+
+    /** v1.98：从观看记录刷新每集的「已看」标记与累计进度（回到片单 / 播完换集时调用）。 */
+    public void refreshSeen() {
+        if (allItems.isEmpty()) return;
+        Context c = getContext();
+        boolean changed = false;
+        for (Item it : allItems) {
+            WatchProgress.Seen s = WatchProgress.seen(c, it.file.getAbsolutePath());
+            boolean w = s != null && s.watched;
+            long p = s == null ? 0L : s.playedMs;
+            long d = s == null ? 0L : s.durMs;
+            if (it.watched != w || it.playedMs != p || it.durMs != d) {
+                it.watched = w;
+                it.playedMs = p;
+                it.durMs = d;
+                changed = true;
+            }
+        }
+        if (changed) invalidate();
     }
 
     /* ================= 布局尺寸 ================= */
@@ -677,7 +719,8 @@ public class ShelfView extends View {
     }
 
     private float bodyTop() {
-        return headerH() + dp(2);
+        // v1.98：儿童模式正在播放时，在顶栏下给「正在播放 / 回播放台」条留出 44dp
+        return headerH() + dp(2) + (nowBarVisible() ? dp(44) : 0f);
     }
 
     private float railBottom(int h) {
@@ -845,6 +888,36 @@ public class ShelfView extends View {
         // v1.94：多选态的按键走自己的导航（A 勾选 / 顶栏全选·完成），
         // 之前漏了这一步，navSel 成了死代码——按 A 实际走普通逻辑进了片单/网格。
         if (selMode) return navSel(keyCode);
+        // v1.98：儿童模式正在播放时，↑ 从网格第一行落到「正在播放」条，A 回控制台
+        if (nowBarVisible()) {
+            if (area == AREA_NOW) {
+                switch (keyCode) {
+                    case KeyEvent.KEYCODE_DPAD_CENTER:
+                    case KeyEvent.KEYCODE_ENTER:
+                    case KeyEvent.KEYCODE_BUTTON_A:
+                        if (listener != null) listener.onNowPlaying();
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN:
+                        if (!items.isEmpty()) {
+                            area = AREA_GRID;
+                            if (gridFocus >= items.size()) gridFocus = Math.max(0, items.size() - 1);
+                            ensureVisible(false);
+                        } else if (!playlists.isEmpty()) {
+                            area = AREA_RAIL;
+                        }
+                        invalidate();
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                    case KeyEvent.KEYCODE_DPAD_LEFT:
+                    case KeyEvent.KEYCODE_DPAD_RIGHT:
+                        return true;
+                }
+            } else if (area == AREA_GRID && keyCode == KeyEvent.KEYCODE_DPAD_UP && gridFocus < cols) {
+                area = AREA_NOW;
+                invalidate();
+                return true;
+            }
+        }
         int entries = railEntryCount();
         if (entries <= 0) return false;
         boolean ribbon = ribbonVisible();
@@ -1180,6 +1253,11 @@ public class ShelfView extends View {
     }
 
     private void handleTap(float x, float y, int w, int h) {
+        // 0) 儿童模式「正在播放」条：点条 / 点「回播放台」都回控制台（v1.98）
+        if (nowBarVisible() && nowBarRect.contains(x, y)) {
+            if (listener != null) listener.onNowPlaying();
+            return;
+        }
         // 1) 儿童模式右下「R2 家长设置」
         if (kidMode && setRect.contains(x, y)) {
             if (listener != null) listener.onSettings();
@@ -1315,6 +1393,7 @@ public class ShelfView extends View {
 
         if (kidMode) drawKidHeader(canvas, w);
         else drawNormalHeader(canvas, w);
+        if (nowBarVisible()) drawNowBar(canvas, w);
 
         drawRail(canvas, w, h);
         if (ribbonVisible()) drawRibbon(canvas, w, h);
@@ -1348,6 +1427,82 @@ public class ShelfView extends View {
     }
 
     /* ---------- 顶栏 ---------- */
+
+    /**
+     * v1.98：儿童模式「正在播放」条（顶栏下方、片单匣/网格上方通栏）。
+     * 左边「▶ 正在播放：剧名」，右边一颗「▶ 回播放台」胶囊；整条都能点，点哪都回控制台。
+     * 键盘：网格第一行按 ↑ 落在这条上（黄框），A 回控制台；再按 ↓ 回到网格。
+     */
+    private void drawNowBar(Canvas canvas, int w) {
+        float x0 = dp(16), x1 = w - dp(16);
+        float top = headerH() + dp(5);
+        float bh = dp(35);
+        nowBarRect.set(x0, top, x1, top + bh);
+        r.set(nowBarRect);
+        float rad = dp(12);
+        boolean focus = area == AREA_NOW;
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new LinearGradient(x0, 0, x1, 0, 0xFF173A3E, 0xFF1D3B4E, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(r, rad, rad, p);
+        p.setShader(null);
+
+        float cy = top + bh / 2f;
+        // 左：播放三角 + 「正在播放：」
+        p.setColor(0xFF63E0AB);
+        Path tri = new Path();
+        tri.moveTo(x0 + dp(14), cy - dp(5.5f));
+        tri.lineTo(x0 + dp(23), cy);
+        tri.lineTo(x0 + dp(14), cy + dp(5.5f));
+        tri.close();
+        canvas.drawPath(tri, p);
+        tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tp.setTextSize(dp(11.5f));
+        tp.setColor(0xFF93EBC5);
+        Paint.FontMetrics fm = tp.getFontMetrics();
+        float leadX = x0 + dp(31);
+        float base = cy - (fm.ascent + fm.descent) / 2f;
+        String lead = L.t("正在播放：");
+        canvas.drawText(lead, leadX, base, tp);
+        float leadW = tp.measureText(lead);
+
+        // 右：「▶ 回播放台」胶囊
+        String act = L.t("▶ 回播放台");
+        float aw = tp.measureText(act) + dp(24);
+        float ah = dp(25);
+        float ax1 = x1 - dp(6), ax0 = ax1 - aw;
+        r2.set(ax0, cy - ah / 2f, ax1, cy + ah / 2f);
+        p.setColor(focus ? 0xFF2F8F69 : 0xFF256A54);
+        canvas.drawRoundRect(r2, ah / 2f, ah / 2f, p);
+        p.setColor(0xFF8BF0C2);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1.2f));
+        canvas.drawRoundRect(r2, ah / 2f, ah / 2f, p);
+        p.setStyle(Paint.Style.FILL);
+        tp.setColor(0xFFF0FFF8);
+        fm = tp.getFontMetrics();
+        canvas.drawText(act, r2.left + dp(12), cy - (fm.ascent + fm.descent) / 2f, tp);
+
+        // 中：正在播放的剧名（去扩展名，太长中间省略）
+        String title = nowTitle == null ? "" : nowTitle;
+        int dot = title.lastIndexOf('.');
+        if (dot > 0) title = title.substring(0, dot);
+        float titleMax = ax0 - (leadX + leadW) - dp(8);
+        if (titleMax > dp(24)) {
+            tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            tp.setTextSize(dp(13.5f));
+            tp.setColor(0xFFF4FFF9);
+            fm = tp.getFontMetrics();
+            canvas.drawText(ellipsizeMid(title, titleMax), leadX + leadW + dp(2),
+                    cy - (fm.ascent + fm.descent) / 2f, tp);
+        }
+
+        // 焦点描边（↑ 落上来时）
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(focus ? dp(2.4f) : dp(1.1f));
+        p.setColor(focus ? FOCUS_KID : 0x554ED6A8);
+        canvas.drawRoundRect(r, rad, rad, p);
+        p.setStyle(Paint.Style.FILL);
+    }
 
     private void drawNormalHeader(Canvas canvas, int w) {
         float x = dp(16);
@@ -1499,6 +1654,7 @@ public class ShelfView extends View {
         String name = currentPlaylistName();
         if (name.isEmpty()) name = L.t("儿童片单");
         String sub = name + " · " + items.size() + L.t(" 部动画");
+        if (nowBarVisible()) sub += L.t(" · ▶ 正在播放");
         canvas.drawText(ellipsize(sub, w - 2 * x), x, top + dp(73), tp);
 
         drawPlanStrip(canvas, w, top + dp(82));
@@ -2058,6 +2214,34 @@ public class ShelfView extends View {
                     r2.top + dh / 2 - (dfm.ascent + dfm.descent) / 2, tp);
         }
 
+        // v1.98：已看标记（实际播完 ≥95% 才亮；拖到片尾不算）；没看完但看过一段 → 封面底边画进度细条
+        if (it.watched) {
+            String seenTxt = "✓ " + L.t("已看");
+            tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            tp.setTextSize(dp(10.5f));
+            float sw2 = tp.measureText(seenTxt) + dp(16);
+            float sh2 = dp(19);
+            r2.set(x0 + cw - sw2 - dp(6), top + dp(6), x0 + cw - dp(6), top + dp(6) + sh2);
+            p.setColor(0xE6113B2B);
+            canvas.drawRoundRect(r2, sh2 / 2, sh2 / 2, p);
+            p.setColor(0xFF4ED08A);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.1f));
+            canvas.drawRoundRect(r2, sh2 / 2, sh2 / 2, p);
+            p.setStyle(Paint.Style.FILL);
+            tp.setColor(0xFFB8F7D2);
+            Paint.FontMetrics sfm = tp.getFontMetrics();
+            canvas.drawText(seenTxt, r2.left + dp(8),
+                    r2.top + sh2 / 2 - (sfm.ascent + sfm.descent) / 2, tp);
+        } else if (it.playedMs > 3000 && it.durMs > 0) {
+            float frac = Math.max(0f, Math.min(1f, (float) it.playedMs / (float) it.durMs));
+            float ph = dp(3.2f);
+            p.setColor(0xCC0B1118);
+            canvas.drawRect(x0, top + th - ph, x0 + cw, top + th, p);
+            p.setColor(0xFF56C7FF);
+            canvas.drawRect(x0, top + th - ph, x0 + cw * frac, top + th, p);
+        }
+
         // 标题条
         r2.set(x0, top + th, x0 + cw, top + ch);
         p.setColor(CARD_BAR);
@@ -2198,7 +2382,9 @@ public class ShelfView extends View {
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_SUB);
         tp.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText(L.t("方向键选片 · A 播放 · ← 回片单匣 · R2 家长设置"), w / 2f - dp(10), baseY, tp);
+        canvas.drawText(nowBarVisible()
+                ? L.t("A 播放 · ↑ 回播放台 · R2 家长设置")
+                : L.t("方向键选片 · A 播放 · ← 回片单匣 · R2 家长设置"), w / 2f - dp(10), baseY, tp);
         tp.setTextAlign(Paint.Align.LEFT);
     }
 

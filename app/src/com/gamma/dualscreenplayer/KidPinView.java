@@ -2,6 +2,7 @@ package com.gamma.dualscreenplayer;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -38,6 +39,10 @@ public class KidPinView extends LinearLayout {
     private TextView errorView;
     private final TextView[] slots = new TextView[4];
     private final TextView[] keys = new TextView[12];
+    /** v1.97：每位/每键的背景预先画好复用，按键换焦点时不再每次 new Drawable（减少卡顿）。 */
+    private final Drawable[] keyBgNormal = new Drawable[12];
+    private final Drawable[] keyBgFocus = new Drawable[12];
+    private Drawable[] slotBg = new Drawable[4];
     private static final String[] KEY_LABELS = {
             "1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"
     };
@@ -94,7 +99,8 @@ public class KidPinView extends LinearLayout {
             s.setTextSize(28);
             s.setGravity(Gravity.CENTER);
             s.setIncludeFontPadding(false);
-            s.setBackground(Ui.round(Ui.CARD, Theme.KID_KEY_STROKE, dp(1.6f), dp(14)));
+            slotBg[i] = Ui.round(Ui.CARD, Theme.KID_KEY_STROKE, dp(1.6f), dp(14));
+            s.setBackground(slotBg[i]);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) dp(56), (int) dp(56));
             lp.leftMargin = (int) dp(10);
             lp.rightMargin = (int) dp(10);
@@ -134,6 +140,9 @@ public class KidPinView extends LinearLayout {
                 k.setGravity(Gravity.CENTER);
                 k.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 k.setIncludeFontPadding(false);
+                keyBgNormal[idx] = Ui.round(idx == 11 ? Ui.BTN_PRIMARY : Ui.BTN, dp(14));
+                keyBgFocus[idx] = Ui.round(Ui.BTN_PRIMARY, Ui.ACCENT, dp(2.4f), dp(14));
+                k.setBackground(keyBgNormal[idx]);
                 final int my = idx;
                 k.setOnClickListener(new OnClickListener() {
                     public void onClick(View v) {
@@ -227,13 +236,10 @@ public class KidPinView extends LinearLayout {
                 && k != android.view.KeyEvent.KEYCODE_DPAD_LEFT && k != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
             return false;
         }
-        if (focus < 0) {
-            // 还没亮过键：第一次按方向键先把落点亮在中间「5」（不直接跳走，免得用户没看见起点）
-            focus = 4;
-            redraw();
-            return true;
-        }
-        int row = focus / 3, col = focus % 3;
+        // v1.97：还没亮过键时，从中心「5」出发直接走到目标键（按左亮 4、按右亮 6、按上亮 2、按下亮 8）。
+        // 旧逻辑先把「5」点亮又不移动，用户看到的是「中间的 5 自己亮了」。
+        int row = focus < 0 ? 1 : focus / 3;
+        int col = focus < 0 ? 1 : focus % 3;
         switch (keyCode) {
             case android.view.KeyEvent.KEYCODE_DPAD_UP:
                 row = (row + 3) % 4; break;
@@ -251,13 +257,9 @@ public class KidPinView extends LinearLayout {
         return true;
     }
 
-    /** A 键 = 按下当前聚焦的键（还没亮键时先亮起「5」，不会直接输入）。 */
+    /** A 键 = 按下当前聚焦的键；还没选键时不做「先亮 5」的中间态（避免 5 自己亮起来）。 */
     public boolean confirmFocused() {
-        if (focus < 0) {
-            focus = 4;
-            redraw();
-            return true;
-        }
+        if (focus < 0) return true;
         press(focus);
         return true;
     }
@@ -270,11 +272,7 @@ public class KidPinView extends LinearLayout {
         for (int i = 0; i < 12; i++) {
             TextView k = keys[i];
             if (k == null) continue;
-            if (i == focus) {
-                k.setBackground(Ui.round(Ui.BTN_PRIMARY, Ui.ACCENT, dp(2.4f), dp(14)));
-            } else {
-                k.setBackground(Ui.round(i == 11 ? Ui.BTN_PRIMARY : Ui.BTN, dp(14)));
-            }
+            k.setBackground(i == focus ? keyBgFocus[i] : keyBgNormal[i]);
         }
     }
 

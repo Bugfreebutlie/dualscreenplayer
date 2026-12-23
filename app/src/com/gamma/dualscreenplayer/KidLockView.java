@@ -20,7 +20,8 @@ import android.view.View;
  * 两个状态：
  *   · 锁屏（mode=0）：今天时长用完 / 不在可看时段 → 画面暂停并盖住，孩子按什么都出不去，
  *     只有家长按 A 输密码（onUnlockRequest）。
- *   · 选择（mode=1）：密码验证通过后，家长选「再给 10 分钟 / 今天解除限制 / 保持锁定」。
+ *   · 选择（mode=1）：密码验证通过后，家长选「再给 X 分钟（5/10/15/20/30/60 可调） /
+ *     今天解除限制 / 保持锁定」。
  */
 public class KidLockView extends View {
 
@@ -28,12 +29,18 @@ public class KidLockView extends View {
         /** 锁屏状态：请求输入家长密码。 */
         void onUnlockRequest();
 
-        /** 选择状态：0 再给 10 分钟；1 今天解除限制；2 保持锁定。 */
-        void onChoose(int which);
+        /**
+         * 选择状态：0 = 加时（addMin 为本次选的分钟数）；1 = 今天解除限制；2 = 保持锁定。
+         */
+        void onChoose(int which, int addMin);
     }
 
     public static final int MODE_LOCK = 0;
     public static final int MODE_CHOICE = 1;
+
+    /** v1.97：时间锁到点后的加时选项（不再死板只给 10 分钟）。 */
+    static final int[] ADD_MIN_OPTIONS = {5, 10, 15, 20, 30, 60};
+    private static final int DEFAULT_ADD_IDX = 1;   // 10 分钟
 
     private static final int FOCUS_COLOR = 0xFFF6C445;
 
@@ -46,6 +53,7 @@ public class KidLockView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
+    private final Path tri = new Path();
 
     private int mode = MODE_LOCK;
     private int reason = 1;
@@ -53,6 +61,11 @@ public class KidLockView extends View {
     private String sub = "";
     private String detail = "";
     private int focus = 0;
+    /** v1.97：加时卡当前选中的分钟数下标。 */
+    private int addIdx = DEFAULT_ADD_IDX;
+    /** 缓存背景渐变，避免每次重绘都 new 一个 Shader。 */
+    private int gradH;
+    private LinearGradient grad;
 
     public KidLockView(Context c, Listener l) {
         super(c);
@@ -76,6 +89,7 @@ public class KidLockView extends View {
     public void setChoice() {
         this.mode = MODE_CHOICE;
         this.focus = 0;
+        this.addIdx = DEFAULT_ADD_IDX;
         invalidate();
     }
 
@@ -85,6 +99,16 @@ public class KidLockView extends View {
 
     public int reason() {
         return reason;
+    }
+
+    private int addMin() {
+        return ADD_MIN_OPTIONS[Math.max(0, Math.min(ADD_MIN_OPTIONS.length - 1, addIdx))];
+    }
+
+    private void stepAdd(int dir) {
+        int n = ADD_MIN_OPTIONS.length;
+        addIdx = ((addIdx + dir) % n + n) % n;
+        invalidate();
     }
 
     /** 按键统一入口：返回 true = 已消费。 */
@@ -102,23 +126,29 @@ public class KidLockView extends View {
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_DPAD_LEFT:
                 focus = (focus + 2) % 3;
                 invalidate();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
                 focus = (focus + 1) % 3;
                 invalidate();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (focus == 0) stepAdd(-1);
+                else { focus = (focus + 2) % 3; invalidate(); }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (focus == 0) stepAdd(1);
+                else { focus = (focus + 1) % 3; invalidate(); }
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
-                if (listener != null) listener.onChoose(focus);
+                if (listener != null) listener.onChoose(focus, addMin());
                 return true;
             case KeyEvent.KEYCODE_BACK:
             case KeyEvent.KEYCODE_BUTTON_B:
-                if (listener != null) listener.onChoose(2);
+                if (listener != null) listener.onChoose(2, 0);
                 return true;
             default:
                 return true;
@@ -130,7 +160,11 @@ public class KidLockView extends View {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
 
-        p.setShader(new LinearGradient(0, 0, 0, h, 0xFF19273C, 0xFF121A28, Shader.TileMode.CLAMP));
+        if (grad == null || gradH != h) {
+            grad = new LinearGradient(0, 0, 0, h, 0xFF19273C, 0xFF121A28, Shader.TileMode.CLAMP);
+            gradH = h;
+        }
+        p.setShader(grad);
         canvas.drawRect(0, 0, w, h, p);
         p.setShader(null);
         p.setColor(0x14FFD68C);
@@ -247,27 +281,35 @@ public class KidLockView extends View {
             canvas.drawRoundRect(r, rad, rad, p);
             p.setStyle(Paint.Style.FILL);
 
+            String rowTitle = i == 0 ? (L.t("再给 ") + addMin() + L.t(" 分钟")) : CHOICE_TITLE[i];
+            String rowSub = i == 0 ? L.t("到时间会再次锁住 · ←→ 换时长") : CHOICE_SUB[i];
+
             tp.setTextAlign(Paint.Align.LEFT);
             tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             tp.setTextSize(dp(17));
             tp.setColor(Theme.TXT);
-            canvas.drawText(CHOICE_TITLE[i], x + dp(22), r.top + dp(27), tp);
+            canvas.drawText(rowTitle, x + dp(22), r.top + dp(27), tp);
 
             tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             tp.setTextSize(dp(12));
             tp.setColor(sel ? 0xFFDCE8F6 : Theme.TXT_DIM);
-            canvas.drawText(CHOICE_SUB[i], x + dp(22), r.top + dp(49), tp);
+            canvas.drawText(ellipsize(rowSub, bw - dp(120)), x + dp(22), r.top + dp(49), tp);
 
-            if (sel) {
+            if (i == 0) {
+                // 加时卡右侧：◀ ▶ 两个箭头（触摸可点，手柄 ←→ 也能换）
+                float cy = r.top + bh / 2;
+                drawTri(canvas, x + bw - dp(74), cy, -1, sel ? FOCUS_COLOR : 0xFF93A6BE);
+                drawTri(canvas, x + bw - dp(30), cy, 1, sel ? FOCUS_COLOR : 0xFF93A6BE);
+            } else if (sel) {
                 // 右侧小指示三角
                 float ax = x + bw - dp(26), ay = r.top + bh / 2;
-                Path t = new Path();
-                t.moveTo(ax - dp(4), ay - dp(6));
-                t.lineTo(ax + dp(6), ay);
-                t.lineTo(ax - dp(4), ay + dp(6));
-                t.close();
+                tri.reset();
+                tri.moveTo(ax - dp(4), ay - dp(6));
+                tri.lineTo(ax + dp(6), ay);
+                tri.lineTo(ax - dp(4), ay + dp(6));
+                tri.close();
                 p.setColor(FOCUS_COLOR);
-                canvas.drawPath(t, p);
+                canvas.drawPath(tri, p);
             }
         }
 
@@ -275,8 +317,20 @@ public class KidLockView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_DIM);
-        canvas.drawText(L.t("↑↓ 选择 · A 确认 · B 保持锁定"), cx, h - dp(16), tp);
+        canvas.drawText(L.t("↑↓ 选择 · ←→ 改加时 · A 确认 · B 保持锁定"), cx, h - dp(16), tp);
         tp.setTextAlign(Paint.Align.LEFT);
+    }
+
+    /** 画一个实心小三角：dir=-1 朝左，dir=+1 朝右。 */
+    private void drawTri(Canvas canvas, float cx, float cy, int dir, int color) {
+        float s = dp(7);
+        tri.reset();
+        tri.moveTo(cx + dir * s, cy);
+        tri.lineTo(cx - dir * s, cy - s * 1.15f);
+        tri.lineTo(cx - dir * s, cy + s * 1.15f);
+        tri.close();
+        p.setColor(color);
+        canvas.drawPath(tri, p);
     }
 
     private String ellipsize(String s, float maxW) {
@@ -300,9 +354,18 @@ public class KidLockView extends View {
         for (int i = 0; i < 3; i++) {
             float t = top + i * (bh + gap);
             if (y >= t && y <= t + bh) {
+                if (i == 0) {
+                    // 右侧 ◀ / ▶ 区域：只换分钟数，不直接确认
+                    float arrowL = bx + (w - 2 * bx) - dp(96);
+                    if (x >= arrowL) {
+                        float mid = bx + (w - 2 * bx) - dp(52);
+                        stepAdd(x < mid ? -1 : 1);
+                        return true;
+                    }
+                }
                 focus = i;
                 invalidate();
-                if (listener != null) listener.onChoose(i);
+                if (listener != null) listener.onChoose(i, i == 0 ? addMin() : 0);
                 break;
             }
         }

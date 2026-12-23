@@ -1,0 +1,116 @@
+双览播放器 v1.98（versionCode 101）改动与校验记录
+日期：2026-12-23
+APK：release/双览播放器-v1.98.apk（md5 ca1f78dd860244f606293e34bcf0396b，935842 字节）
+
+【需求（用户原话归纳）】
+1. 儿童模式返回片单时找不到「返回控制台」的按钮，也看不到正在播放哪一部。
+2. v1.97 改完后按机身音量键没反应、只能触摸；期望：触摸可分别调上下屏音量，按音量键后回到「以音量键为准」的音量基准，
+   并请评估这样合不合理、有没有更好方式。
+3. 片单加「已看过」标记，便于家长知道孩子看了哪些；用户判断标准是「没快进没拖动从头看完」，请评估是否合理、有没有更好想法。
+设备：小雕 eca40338（Retroid Pocket Duo Lite，GammaOS Nano，root，双屏 1920x1080 + 1280x960）。
+
+【根因排查】
+- Retroid 固件在 PhoneWindowManager 拦截 VOLUME_UP/DOWN，改为广播 dual_screen_action.volume.key.event（key_type=KEYCODE_VOLUME_DOWN / _UP），
+  接收者是 com.retroidpocket.dualscreen.assistant；系统 STREAM_MUSIC 不变（实测按 input keyevent 25 后 streamVolume 仍 15）。
+  v1.97 把音量键交回系统 → 小雕上「完全没反应」。只能由 App 自己接管。
+
+【改动】
+一、儿童片单：正在播放条 + 回播放台
+   1. ShelfView.java
+      · 新增 AREA_NOW=4（正在播放条可聚焦区域）与 nowBarRect；nowTitle / setNowTitle / nowBarVisible()。
+      · bodyTop() 在 nowBarVisible() 时多留 44dp，rail/grid 自动下移；onDraw 在 drawKidHeader 后调 drawNowBar()。
+      · drawNowBar()：圆角渐变条（绿→蓝），左绿色三角 +「正在播放：」+ 剧名去扩展名（中间省略），右侧绿色胶囊「▶ 回播放台」；
+        焦点在条上时画亮黄 2.4dp 描边。
+      · 交互：触屏点条任意处 → onNowPlaying()；键盘：网格第一行按 ↑ → 焦点落到条（AREA_NOW），条上 A/ENTER → 回控制台，↓ → 回网格，←/→ 吞掉。
+      · 儿童顶栏副标题追加「 · ▶ 正在播放」；底栏提示：有在播时「A 播放 · ↑ 回播放台 · R2 家长设置」，否则保持原提示。
+      · setNowTitle 变化时若条消失且焦点在条上则焦点回网格；setKidMode(true/false) / setEpisodes 同步维护。
+   2. MainActivity.java：refreshShelf 时 setNowTitle(nowTitle())；onVideoInfo 在 PAGE_KID / PAGE_HOME 更新 setNowTitle(playing ? nowTitle() : null)。
+
+二、音量键重新接管为「总音量」，滑条为单路微调
+   1. 音量模型：AudioRouting.topPct / botPct（0..100 App 增益，MediaPlayer.setVolume，持久化 ui_state 的 vol_top / vol_bot）；
+      系统 STREAM_MUSIC 一律顶满（ensureSystemMediaVolumeMax）。apply()：A→a=1，B→b=1，BOTH→各 0.6，MUTE→0，再各乘 pct/100。
+   2. MainActivity.onHardwareVolumeKey(int dir)：
+      · base = 当前可听路对应的 pct（BOTH 取两路 max）；step = round(100 / STREAM_MUSIC max)（小雕 max=15 → 7%）。
+      · next = clamp(base + dir*step, 0, 100)；topPct = botPct = next（两路对齐到同一档）；apply() → saveVolPrefs() → refreshGadget()。
+      · Toast：next<=0「已静音」否则「音量 NN%」；volToast 先 cancel 再 show，不排队。
+      · 日志：volkey + base=.. -> ..% (top=bot=.., mode=..)。
+   3. 拦截点：MainActivity.dispatchKeyEvent 最顶部、MainActivity.handleKey 顶部、BottomActivity.dispatchKeyEvent 顶部（下屏窗口按下也转给主界面）；
+      儿童模式分支原「音量键 return false 交系统」改为 return true（走 App 总音量）。
+   4. 触摸滑条仍走 setScreenVolumePct(side, pct)：只改对应一路并记住；之后按音量键又会把两路收回同一档（即用户说的「以按键为准」）。
+   5. HelpView 第 3、6 节文案同步说明新逻辑。
+
+三、片单「已看过」标记
+   1. 新增 WatchProgress.java：独立 SharedPreferences 文件 watch_seen，key = "s"+hex(path.hashCode())，
+      value = playedMs \t durMs \t watched(1/0) \t atMs \t path。
+      · addPlayed(ctx, path, deltaMs, durMs)：同名换片（时长变化 >2.5s）重置累计；playedMs = min(dur, playedMs+delta)；
+        累计 ≥95% 置 watched=true。
+      · onCompleted(ctx, path, durMs)：仅在累计已 ≥95% 时置 watched=true（防误标）。
+      · seen() / isWatched() / clear()。
+   2. PlayerController.java：
+      · ticker(200ms)：仅当 player.isPlaying()、lastTickPath 相同、now >= watchedSuppressUntil、且前进量 dPos ∈ (0, max(1600, dTime*3+600)]
+        才累计 addPlayed —— 即「正常连续播放才算数」，快进/拖动/±10s/restart/onPrepared 续播后的跳变不计。
+      · seekTo() / restartCurrent() / onPrepared / onCompletion 后重置基线并设置 watchedSuppressUntil = now + 600~700ms；
+        onCompletion 先 onCompleted 复核再 clear 续播进度（不清已看记录）；releasePlayer 重置 lastTickPath。
+   3. ShelfView.java：Item 增加 watched / playedMs / durMs；refreshSeen() 读 WatchProgress.seen 刷新；
+      drawCard 封面右上角画绿色「✓ 已看」胶囊（已看）；未看完且 playedMs>3000 时封面底边画蓝色进度细条；
+      FocusInfo.watched 同步给上屏浏览信息（MainActivity.updateIdle 的 meta 末尾追加「 · 已看」）。
+   4. MainActivity：refreshShelf / onVideoInfo 调 shelf.refreshSeen()；onSelect 里页签/片单刷新后已看状态实时更新。
+   5. HelpView 第 7 节新增「正在播放条」「已看标记」两条说明。
+
+四、调试入口
+   MainActivity.handleViewIntent 新增 kid_test_setup：--ez kid_test_setup true [--es kid_test_folder /sdcard/Movies/TestV] [--es kid_test_pin 1234]
+   → 写入测试用儿童配置（pin/folder/restMin=60/dailyMin=0/窗口无限/enabled/on）并直接进儿童首页，便于回放测试。
+
+五、版本与文案
+   · AndroidManifest.xml / build_player.sh：1.97(vc100) → 1.98(vc101)。
+   · i18n/app_en_extra.json 新增 12 条英文译文 → python i18n_tool.py gen app → L.java 765 条 / 7 chunks。
+   · verify app：src=765 dict=765 missing=4 extra=4（4 条为历史旧英文 key 遗留，非本次新增）。
+
+【校验（小雕 eca40338 真机，Adb 截图 + 按键注入实测）】
+1. 编译：./build_player.sh 退出码 0，DualScreenPlayer.apk 935842 字节。
+2. 儿童片单正在播放条：播放 02_宝宝动画 时按返回 → 下屏片单顶部绿色条「▶ 正在播放：02_宝宝动画」+ 右侧「▶ 回播放台」胶囊；
+   标题副标题显示「TestV · 4 部动画 · ▶ 正在播放」；底栏提示「A 播放 · ↑ 回播放台 · R2 家长设置」（截图 kid_shelf_play.png）。
+3. 键盘：网格按 ↑ → 条亮黄框（kid_shelf_nowfocus.png）；按 A → 回到控制台（kid_back_console.png）。
+4. 触屏：点「▶ 回播放台」胶囊（tap 1164,300）→ 回到控制台，上屏/下屏状态正常（_b_s.png 与 vol_key_after_touch.png 一致）。
+5. 已看标记：
+   · 完整播完 12 秒测试片（连播 01→02→03→b）后回片单：4 集右上角均显示绿色「✓ 已看」胶囊（kid_shelf_play.png / kid_shelf_seen2.png）。
+   · 未看完进度条：新增 04_新片.mp4（60 秒，未看过），播放约 5 秒后按返回 → 片单顶部条「正在播放：04_新片」，
+     04 卡片无「✓ 已看」、封面底边出现蓝色进度细条，其余 4 集仍是「✓ 已看」（见报告附注截图）。
+6. 音量键（v1.98 重新接管）：
+   · 初始 37%/37%，按音量 + → 44%/44%（volkey_up1.png），按音量 - → 37%/37%（volkey_dn1.png）；
+   · 拖上屏滑条到 15%（下屏仍 37%）→ 按音量 + → 两路一起变 22%/22%（vol_touch_top.png → vol_key_after_touch.png）；
+   · 系统 STREAM_MUSIC 保持 15 满格，secondary_screen_volume_level 15。
+   · Toast「音量 NN%」因测试机拦截系统 toast 未在截图出现，数值变化已确认。
+
+【测试后清理】
+- 删除 /sdcard/Movies/TestV/ 下 01/02/03/04 四个测试片（仅保留原有 b.mp4）。
+- `pm clear com.gamma.dualscreenplayer` 清掉临时儿童配置（pin 1234/文件夹 TestV）与测试用已看记录；重新授予 READ_MEDIA_VIDEO / READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE 并 force-stop。
+  → 用户下次打开是全新状态：儿童模式需重新设置文件夹与 PIN，已看记录从零累计。
+
+【方案说明（对用户两处请评估项）】
+- 音量键：采用「音量键=总音量基准，触摸=单路微调，再按音量键两路对齐」——即用户提议的方案本身。
+  没有让音量键只调系统 STREAM_MUSIC 的原因：小雕固件拦截音量键改为广播、系统音量根本不变化（实测）；且系统音量一条无法分别控制上下屏。
+  额外改进：BOTH 模式以较大一路为基准不跳水；0% 显示「已静音」不留奇怪空档；Toast 先取消避免连按排队滞后；下屏窗口同样拦截。
+- 已看判定：采用「正常连续播放累计 ≥95%」，不采用严格的「从未快进/拖动」。
+  理由：严格判定会把「暂停去做别的事再续看」「跳过片头」「孩子倒回去重看一段」都判为没看过；
+  95% 累计且快进/拖动跳过的段不计，既符合「从头看完」的直觉，也容忍正常操作。
+
+【2026-12-23 12:05 追加：中雕 b339d9dd（Retroid Pocket Duo Lite Plus，sun，非 root）实测 + 短片判定修正】
+1. 中雕截图方法（非 root 可用）：物理 display id 上图 4630947073007009426、下图 4630946897629354131；
+   `screencap -p -d <id>`（写脚本 shots_zd.sh）。中雕 FLAG_SECURE 不挡 screencap。
+2. 中雕验证结果（覆盖安装 v1.98，保留原 prefs）：
+   · 音量键：控制台 100%/100% 按 VOLUME_DOWN → 93%/93%（STREAM_MUSIC 仍 15 满格）；拖上屏 A 滑条到 100%（下屏 93%）
+     → 按 VOLUME_DOWN → 93/93 → 再按 → 86/86（两路对齐、基准=max）。中雕同样是 Retroid 固件拦截音量键 → App 接管有效。
+   · 儿童片单：推 2 个 8 秒测试片进 /sdcard/Movies/TestV，kid_test_setup 进入：顶部「正在播放：02_宝宝动画」条 + 「▶ 回播放台」胶囊；
+     ↑ 把焦点落到条上（亮黄框，截图 kid_zd_nowfocus.png）；A 回控制台（显示「儿童模式」徽标、86%/86% 持久化）；
+     触屏点胶囊（tap 1164,300）也回控制台（kid_zd_console.png）；底栏「A 播放 · ↑ 回播放台 · R2 家长设置」。
+   · 已看：02 播完出现「✓ 已看」。
+3. 发现并修正一个边界问题：原实现 onPrepared/seek 后固定屏蔽 600~700ms 计数，导致 <~16 秒的超短片段单次播放永远达不到 95%
+   （中雕 8 秒片 01 首播只累计约 7.1s=89%，出现满蓝条却没 ✓）。
+   修正（已在两机复测）：
+   · PlayerController 去掉 watchedSuppressUntil 固定抑制窗口，只保留「重置 lastTick 基线 + dPos 上限过滤」——seek 造成的跳变被上限挡住，正常起播第一帧即可计数；
+   · WatchProgress 加尾部容差 TAIL_GRACE_MS=1200：complete() = played*100 >= dur*95 || dur-played <= 1200，addPlayed/onCompleted 共用。
+   复测：中雕 01 重播后 ✓已看（两集均 ✓）；小雕新装清空后用 8 秒测试片单次播完 → 01 立即 ✓已看（正在播放：02 条正常）。
+4. 中雕测试后清理：删除 /sdcard/Movies/TestV（rmdir 整个目录，原先无此目录）；发 kid_clear 清空儿童配置并回场景选择页；
+   未 pm clear（保留原有用户 prefs）；测试用 watch_seen 条目随文件删除失效、无害。
+   小雕再次 pm clear + 复授权限 + 删 01/02，仅留原有 b.mp4。

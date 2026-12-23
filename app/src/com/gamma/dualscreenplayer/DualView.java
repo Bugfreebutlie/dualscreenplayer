@@ -89,8 +89,11 @@ public class DualView extends FrameLayout {
         /** 面板里的亮度滑条：目标百分比 5..100。 */
         void onBrightnessSet(int pct);
 
-        /** 面板里的音量滑条：目标百分比 0..100。 */
-        void onVolumeSet(int pct);
+        /** 面板里的「上屏 A 音量」滑条：目标百分比 0..100。 */
+        void onVolumeTopSet(int pct);
+
+        /** 面板里的「下屏 B 音量」滑条：目标百分比 0..100。 */
+        void onVolumeBotSet(int pct);
     }
 
     private final Listener listener;
@@ -155,7 +158,8 @@ public class DualView extends FrameLayout {
     private Button fwd10;
     private Button nextBtn;
     private GadgetSlider brightSlider;
-    private GadgetSlider volSlider;
+    private GadgetSlider volTopSlider;
+    private GadgetSlider volBotSlider;
     private boolean gadgetDrag;
     private boolean dragging;
     private boolean panelOpen;
@@ -169,6 +173,7 @@ public class DualView extends FrameLayout {
         static final int K_SEEK = 1;
         static final int K_BRIGHT = 2;
         static final int K_VOL = 3;
+        static final int K_VOL_B = 4;
 
         final View v;
         final int fill;
@@ -759,14 +764,15 @@ public class DualView extends FrameLayout {
         });
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        bLp.rightMargin = dp(6);
+        bLp.rightMargin = dp(4);
         gadgetRow.addView(brightSlider, bLp);
 
-        volSlider = new GadgetSlider(getContext(), SCALE, L.t("音量"), 0, 100, 5);
-        volSlider.setValue(50);
-        volSlider.setListener(new GadgetSlider.Listener() {
+        // v1.97：上屏 A / 下屏 B 音量分开两条，各自只改对应那一路的 App 增益
+        volTopSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·上屏 A"), 0, 100, 5);
+        volTopSlider.setValue(100);
+        volTopSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
-                if (listener != null) listener.onVolumeSet(value);
+                if (listener != null) listener.onVolumeTopSet(value);
             }
 
             public void onDragState(GadgetSlider s, boolean dragging) {
@@ -774,10 +780,28 @@ public class DualView extends FrameLayout {
                 schedulePanelHide();
             }
         });
-        LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams vtLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        vLp.leftMargin = dp(6);
-        gadgetRow.addView(volSlider, vLp);
+        vtLp.leftMargin = dp(4);
+        vtLp.rightMargin = dp(4);
+        gadgetRow.addView(volTopSlider, vtLp);
+
+        volBotSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·下屏 B"), 0, 100, 5);
+        volBotSlider.setValue(100);
+        volBotSlider.setListener(new GadgetSlider.Listener() {
+            public void onValueChanged(GadgetSlider s, int value) {
+                if (listener != null) listener.onVolumeBotSet(value);
+            }
+
+            public void onDragState(GadgetSlider s, boolean dragging) {
+                gadgetDrag = dragging;
+                schedulePanelHide();
+            }
+        });
+        LinearLayout.LayoutParams vbLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        vbLp.leftMargin = dp(4);
+        gadgetRow.addView(volBotSlider, vbLp);
 
         // ---- ⑤ 附加入口（与单屏控制台对齐）：从头 / 倍速 / 字幕 ----
         LinearLayout extra = new LinearLayout(getContext());
@@ -873,8 +897,10 @@ public class DualView extends FrameLayout {
         transportCol = 2;
         java.util.List<Nav> rB = newRow();
         rB.add(new Nav(brightSlider, 0, 10f, Nav.K_BRIGHT));
+        java.util.List<Nav> rT = newRow();
+        rT.add(new Nav(volTopSlider, 0, 10f, Nav.K_VOL));
         java.util.List<Nav> rV = newRow();
-        rV.add(new Nav(volSlider, 0, 10f, Nav.K_VOL));
+        rV.add(new Nav(volBotSlider, 0, 10f, Nav.K_VOL_B));
         java.util.List<Nav> rExtra = newRow();
         rExtra.add(new Nav(restartBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
         rExtra.add(new Nav(speedBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
@@ -935,14 +961,18 @@ public class DualView extends FrameLayout {
             }
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (cur.kind == Nav.K_SEEK) { nudge(-10); schedulePanelHide(); return true; }
-                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL) { slide(cur, -1); return true; }
+                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL || cur.kind == Nav.K_VOL_B) {
+                    slide(cur, -1); return true;
+                }
                 navCol = (navCol - 1 + row.size()) % row.size();
                 paintNav();
                 schedulePanelHide();
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (cur.kind == Nav.K_SEEK) { nudge(10); schedulePanelHide(); return true; }
-                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL) { slide(cur, 1); return true; }
+                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL || cur.kind == Nav.K_VOL_B) {
+                    slide(cur, 1); return true;
+                }
                 navCol = (navCol + 1) % row.size();
                 paintNav();
                 schedulePanelHide();
@@ -954,7 +984,7 @@ public class DualView extends FrameLayout {
                     if (listener != null) listener.onPanelPlayPause();
                     return true;
                 }
-                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL) {
+                if (cur.kind == Nav.K_BRIGHT || cur.kind == Nav.K_VOL || cur.kind == Nav.K_VOL_B) {
                     return true;
                 }
                 schedulePanelHide();
@@ -1017,16 +1047,22 @@ public class DualView extends FrameLayout {
         if (audioView != null) audioView.setText(L.t("🔊 音源：") + s);
     }
 
-    /** v1.96：分路音量机型上，音量滑条标题跟着当前出声那一路走。 */
-    public void setVolumeName(String n) {
-        if (volSlider != null) volSlider.setName(n);
-    }
-
     /** v1.96：刷新两处电量百分比（面板模式条 + 快捷条第二排）。 */
     public void refreshBattery() {
         String t = Batt.text(getContext());
         if (battView != null && !t.equals(battView.getText().toString())) battView.setText(t);
         if (battQuick != null && !t.equals(battQuick.getText().toString())) battQuick.setText(t);
+    }
+
+    public void setGadgetValues(int brightPct, int volTopPct, int volBotPct) {
+        int b = Math.max(5, Math.min(100, brightPct));
+        int vt = Math.max(0, Math.min(100, volTopPct));
+        int vb = Math.max(0, Math.min(100, volBotPct));
+        if (!gadgetDrag) {
+            if (brightSlider != null) brightSlider.setValue(b);
+            if (volTopSlider != null) volTopSlider.setValue(vt);
+            if (volBotSlider != null) volBotSlider.setValue(vb);
+        }
     }
 
     /** 倍速按钮文字（与单屏控制台一致：1.0× 倍速 / 1.25× 倍速 …）。 */
@@ -1057,15 +1093,6 @@ public class DualView extends FrameLayout {
             seekCard.setTimes(0, duration);
         }
         setQuickProgress(0);
-    }
-
-    public void setGadgetValues(int brightPct, int volPct) {
-        int b = Math.max(5, Math.min(100, brightPct));
-        int v = Math.max(0, Math.min(100, volPct));
-        if (!gadgetDrag) {
-            if (brightSlider != null) brightSlider.setValue(b);
-            if (volSlider != null) volSlider.setValue(v);
-        }
     }
 
     public void setProgress(long pos) {

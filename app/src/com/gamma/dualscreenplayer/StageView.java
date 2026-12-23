@@ -113,9 +113,13 @@ public class StageView extends View {
         @Override
         public void run() {
             if (!isAttachedToWindow()) return;
-            if (mode == MODE_IDLE || mode == MODE_KID_REST || mode == MODE_KID_LOCK) {
+            if (mode == MODE_KID_REST || mode == MODE_KID_LOCK) {
+                // v1.97：锁屏/休息的呼吸圈按 ~30fps 平滑动画（以前 1 秒才 invalidate 一次，一跳一跳的）
                 invalidate();
+                ui.postDelayed(this, 33);
+                return;
             }
+            if (mode == MODE_IDLE) invalidate();
             ui.postDelayed(this, 1000);
         }
     };
@@ -186,6 +190,9 @@ public class StageView extends View {
         lockTitle = nz(lockTitleText);
         lockText = nz(lockTextValue);
         lockReason = reason;
+        // 立刻切到高频呼吸动画节奏（不等之前排着的 1 秒 ticker）
+        ui.removeCallbacks(ticker);
+        ui.post(ticker);
         invalidate();
     }
 
@@ -923,10 +930,10 @@ public class StageView extends View {
         canvas.drawRect(0, 0, w, h, p);
         p.setShader(null);
         p.setAlpha(255);
-        // 呼吸圈
+        // 呼吸圈：余弦缓动 0→1→0（周期 4 秒），首尾速度连续，不再在 4 秒处突然缩回
         long t = System.currentTimeMillis();
-        float phase = (t % 4000) / 4000f;
-        float rad = h * (0.20f + 0.05f * phase);
+        float phase = 0.5f - 0.5f * (float) Math.cos(2.0 * Math.PI * (t % 4000L) / 4000.0);
+        float rad = h * (0.19f + 0.07f * phase);
         int ringColor = mode == MODE_KID_REST ? 0x33F6C445 : 0x33C9A7FF;
         p.setColor(ringColor);
         canvas.drawCircle(w / 2f, h * 0.40f, rad, p);

@@ -138,6 +138,102 @@ public final class WatchProgress {
         }
     }
 
+    /* ================= v1.98：已看标记（实际播完 ≥95% 才算，快进 / 拖动不计） ================= */
+
+    private static final String PREF_SEEN = "watch_seen";
+    /** 完整看完判定：累计实际播放时长 / 总时长 ≥ 95%，或累计缺口 ≤ 1.2 秒（短片起步一个 tick 的误差容限）。 */
+    private static final int COMPLETE_PCT = 95;
+    private static final long TAIL_GRACE_MS = 1200L;
+
+    private static boolean complete(long playedMs, long durMs) {
+        return playedMs * 100L >= durMs * COMPLETE_PCT || durMs - playedMs <= TAIL_GRACE_MS;
+    }
+
+    /** 单集观看累计：playedMs 只累加「播放中且位置连续前进」的时长，拖动 / 快进跳过的部分不计入。 */
+    public static class Seen {
+        public String path;
+        public long playedMs;
+        public long durMs;
+        public boolean watched;
+        public long atMs;
+    }
+
+    private static SharedPreferences spSeen(Context c) {
+        return c.getSharedPreferences(PREF_SEEN, Context.MODE_PRIVATE);
+    }
+
+    private static String seenKey(String path) {
+        return "s" + Integer.toHexString(path.hashCode());
+    }
+
+    /** 某一集的观看累计；没有返回 null。 */
+    public static Seen seen(Context c, String path) {
+        if (c == null || path == null || path.isEmpty()) return null;
+        try {
+            String v = spSeen(c).getString(seenKey(path), null);
+            if (v == null) return null;
+            String[] f = v.split("\t");
+            if (f.length < 5) return null;
+            if (!path.equals(f[4])) return null;
+            Seen s = new Seen();
+            s.path = path;
+            s.playedMs = Long.parseLong(f[0]);
+            s.durMs = Long.parseLong(f[1]);
+            s.watched = "1".equals(f[2]);
+            s.atMs = Long.parseLong(f[3]);
+            return s;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static boolean isWatched(Context c, String path) {
+        Seen s = seen(c, path);
+        return s != null && s.watched;
+    }
+
+    /**
+     * 累加实际播放时长（只应在播放中且本次位置增量是正常前进时调用）。
+     * 累计覆盖达到该集时长 95% 即记为「已看」。暂停 / 退出再续播会接着累计；
+     * 拖进度条 / 快进跳过的那段不会被加进来，所以拖到结尾不算看完。
+     */
+    public static void addPlayed(Context c, String path, long deltaMs, long durMs) {
+        if (c == null || path == null || path.isEmpty()) return;
+        if (deltaMs <= 0 || durMs <= 0) return;
+        try {
+            Seen s = seen(c, path);
+            if (s == null || Math.abs(s.durMs - durMs) > 2500L) {
+                // 第一次看，或同名文件被换成了时长不同的另一部：重新累计（旧的已看标记作废）
+                s = new Seen();
+                s.path = path;
+                s.durMs = durMs;
+            }
+            s.playedMs = Math.min(durMs, s.playedMs + deltaMs);
+            if (complete(s.playedMs, s.durMs)) s.watched = true;
+            s.atMs = System.currentTimeMillis();
+            spSeen(c).edit().putString(seenKey(path),
+                    s.playedMs + "\t" + s.durMs + "\t" + (s.watched ? "1" : "0") + "\t" + s.atMs + "\t" + path)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 自然播到片尾时再复核一次：只有累计覆盖 ≥95% 才标已看（快进到片尾不算）。 */
+    public static void onCompleted(Context c, String path, long durMs) {
+        if (c == null || path == null || path.isEmpty() || durMs <= 0) return;
+        try {
+            Seen s = seen(c, path);
+            if (s != null && Math.abs(s.durMs - durMs) <= 2500L
+                    && complete(s.playedMs, s.durMs)) {
+                s.watched = true;
+                s.atMs = System.currentTimeMillis();
+                spSeen(c).edit().putString(seenKey(path),
+                        s.playedMs + "\t" + s.durMs + "\t1\t" + s.atMs + "\t" + path).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 毫秒 → "m:ss" 或 "h:mm:ss"。 */
     public static String timeText(long ms) {
         long sec = Math.max(0L, ms / 1000L);
