@@ -42,9 +42,25 @@ SecurityException: com.android.server.media from uid 2000 not allowed to perform
 - 测试后设备状态：系统媒体音量 10/15（与测试前一致）；App 内两条滑条留在 65/65（测试中按压造成，不影响系统）；
   App 已关闭停在桌面；未改动儿童模式 / 片单 / 已看记录（本次未做 pm clear）。
 
+【中雕 b339d9dd 补充实测（2026-12-24 18:49–18:57）】
+- 测前状态：装着 v1.98（vc101），系统媒体音量 2/15，前台 youdian_app。
+- 安装 v1.99（--no-incremental）→ versionName=1.99 / versionCode=102；启动 App：系统 2/15 → 15/15（进前台顶满），
+  上下屏 MainActivity / BottomActivity 正常前台，logcat 无 FATAL/崩溃。
+- ① 不动音量，熄屏：15 → 2/15（还原进 App 前的基准）；亮屏：→ 15/15。
+- ② App 内按音量 − ×3 后熄屏：系统写回 10/15（该机 App 内 pct 是 v1.98 测试残留值，按步长 7% 推算 65%，
+  round(15×0.65)=9.75→10 吻合）；亮屏 → 15/15。
+- ③ App 内按音量 + ×15 对齐到 100%，再 − ×3 → pct 79 → 熄屏写回 12/15（round(11.85)=12）；亮屏 → 15/15；
+  再 − ×1 → pct 72 → 熄屏写回 11/15；亮屏不动再熄屏仍 11/15（基准随写回刷新，不漂移）。
+- ④ 中雕上直接打开别的应用（am start com.android.settings/.Settings，模拟「退到外面」；该机 HOME 键同样会被
+  Nano 拉回 App）：系统媒体音量立即 15 → 11/15（当时 pct 72），群友反馈的「外面突然最大声」不再复现。
+- ⑤ 收尾还原：回 App 按音量 − ×8 → pct 16，切到设置 → 系统写回 2/15（round(15×0.16)=2.4→2），回到测试前值。
+- 测试后设备状态：系统媒体音量 2/15（与测试前一致）并停在桌面；App 内滑条留在 16%（退出写回按 App 档位换算，
+  系统回 2 则 App 档位为 16，用户进 App 拖滑条或按音量 + 即恢复）；未改中雕儿童模式/片单/已看记录。
+- 注：中雕同样拒绝 shell 改媒体音量（cmd media_session volume --set 2 返回「will set」但读数不变）；
+  验证同样以 `cmd media_session volume --stream 3 --get` 读数为准。
+
 【未覆盖 / 说明】
-- 中雕 b339d9dd 本次未连接 adb，未实测；本次改动无任何机型分支（v1.97 起所有机型统一走 topPct/botPct + 系统顶满），
-  小雕与中雕同为 Retroid 拦截音量键固件，行为一致。
+- 本次改动无任何机型分支（v1.97 起所有机型统一走 topPct/botPct + 系统顶满）；小雕与中雕已先后实测通过。
 - 「两屏一起」「全部静音」两种路由的退出写回值（0.6×max / 0）由代码公式保证，未在真机逐项点选验证。
 - 「✕ 退出软件」按钮（quitApp → finishAndRemoveTask）与 onDestroy 兜底调用同一 onVolLeaveForeground()；
   实测覆盖了同一路径上的 onStop 还原与 force-stop 后不回到满格。实体 HOME 在 GammaOS 双屏应用中会被下屏桌面顶掉后由
