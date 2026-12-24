@@ -1,0 +1,51 @@
+双览播放器 v1.99（versionCode 102）修复记录
+日期：2026-12-24
+APK：release/双览播放器-v1.99.apk（md5 cc2ffee7eba1fc30d09208045a1daa73，935842 字节）
+
+【问题来源：群友实测反馈（视频 + 聊天截图）】
+- 原话：「音量失控的 / 我在里面调音量，到外面去音量突然增大到最大」。
+- 视频（36.9 s）：在 App 控制台把「上屏 A」滑条从 60% 一路拖到 0%（下屏 B 60%），随后退到桌面；外面系统媒体音量是满格。
+- 结论：App 内调小只改了 MediaPlayer 的软件增益（topPct / botPct），而 v1.97/v1.98 进 App、拖滑条、按音量键时都会把系统 STREAM_MUSIC 顶到最大
+  （ensureSystemMediaVolumeMax），离开 App 时从不还原 → 一到桌面 / 别的应用就是「最大声」。这不是固件或个例，所有用 v1.97/v1.98 的机器都会出现。
+
+【改动】
+1. MainActivity：系统媒体音量「进前台顶满、退后台还原」
+   - 删除 onCreate 里的 ensureSystemMediaVolumeMax("startup")；改到 onStart → onVolEnterForeground()：
+     先记下当前系统媒体音量档 volBaseSys（= 进 App 前的值），再把 STREAM_MUSIC 顶到 max。
+   - setScreenVolumePct（两条滑条）与 onHardwareVolumeKey（机身音量键）里置 volTouched = true。
+   - onStop / onDestroy(finishing) / quitApp() → onVolLeaveForeground(why)（volLeftRestored 防重复）：
+       · volTouched == true  → 写回 round(max × volEffectivePct() / 100)：
+            上屏 A 模式 = topPct；下屏 B 模式 = botPct；两屏一起 = 0.6 × max(topPct, botPct)；
+            全部静音 = 0；其它兜底 = max(topPct, botPct)。
+       · 没动过音量 → 写回 volBaseSys（开一下 App 不会把系统音量改掉）。
+       写回后再进前台会把「上次写回的值」当作新基准，反复进出不漂移；熄屏（onStop）同样还原，亮屏（onStart）再顶满。
+   - 三个状态用 static 字段：搬屏重开的新实例（relocateToTop）沿用同一会话的基准 / touched；旧实例 onStop 因 relocating 跳过还原。
+2. AudioRouting：新增 lastAudible（最近一次出声模式）与 unmute()；set()/cycle() 维护 lastAudible。
+   onHardwareVolumeKey：全部静音（MODE_MUTE）下按「音量 +」先 unmute() 再调档
+   （此前只改 pct、路由模式仍是静音 → 按了没声音；v1.99 一并修）。
+3. HelpView 第 6 节「音量」文案同步新行为；i18n/app_en_extra.json 更新对应英译，L.java 重生成 765 条
+   （verify src=765 dict=765 missing=4 extra=4，均为 v1.97 以前遗留的 4 条旧文案 key，非本次新增）。
+4. 版本：AndroidManifest / build_player.sh → 1.99（versionCode 102）。
+
+【小雕 eca40338 实机验证（2026-12-24 18:34–18:44）】
+说明：该机 ROM 拒绝 shell（uid 2000）改媒体音量（cmd media_session volume --set / --adj 报
+SecurityException: com.android.server.media from uid 2000 not allowed to perform AUDIO_MEDIA_VOLUME），
+且 logcat main 缓冲被 audit 刷屏，验证以系统读数 `cmd media_session volume --stream 3 --get` + 截图为准。
+- 安装 v1.99（--no-incremental），启动：系统媒体音量 10/15 → 15/15（进前台顶满）。
+- ① 不动音量，熄屏（走 onStop）：15 → 10/15（还原进 App 前的基准）；亮屏（onStart）：→ 15/15。
+- ② App 内按音量 + ×15 把两路对齐到 100%，再按音量 − ×3 → pct 79/79；熄屏 onStop：系统写回 12/15
+     （round(15×0.79)=11.85→12）；亮屏 → 15/15。
+- ③ 再按音量 − ×1 → 72/72；熄屏：系统写回 11/15（round(15×0.72)=10.8→11）；亮屏 → 15/15。
+- ④ 亮屏后不动音量直接熄屏：系统还原为 11/15（= 上一轮写回值，证明基准随写回刷新、进出不漂移）。
+- ⑤ 设 pct 65/65，熄屏 → 系统 10/15；保持熄屏执行 am force-stop，再唤醒：系统保持 10/15，桌面 / SecondaryHome
+     不再出现「满格」。小雕恢复到测试前的系统媒体音量 10/15 并停在桌面。
+- 测试后设备状态：系统媒体音量 10/15（与测试前一致）；App 内两条滑条留在 65/65（测试中按压造成，不影响系统）；
+  App 已关闭停在桌面；未改动儿童模式 / 片单 / 已看记录（本次未做 pm clear）。
+
+【未覆盖 / 说明】
+- 中雕 b339d9dd 本次未连接 adb，未实测；本次改动无任何机型分支（v1.97 起所有机型统一走 topPct/botPct + 系统顶满），
+  小雕与中雕同为 Retroid 拦截音量键固件，行为一致。
+- 「两屏一起」「全部静音」两种路由的退出写回值（0.6×max / 0）由代码公式保证，未在真机逐项点选验证。
+- 「✕ 退出软件」按钮（quitApp → finishAndRemoveTask）与 onDestroy 兜底调用同一 onVolLeaveForeground()；
+  实测覆盖了同一路径上的 onStop 还原与 force-stop 后不回到满格。实体 HOME 在 GammaOS 双屏应用中会被下屏桌面顶掉后由
+  Nano 拉回（不会真正退出 App），真正退出走「✕ 退出软件」。

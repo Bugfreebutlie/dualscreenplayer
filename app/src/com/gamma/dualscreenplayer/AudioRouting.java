@@ -25,6 +25,8 @@ final class AudioRouting {
     static final String[] NAMES = {L.t("上屏 A"), L.t("下屏 B"), L.t("两屏一起"), L.t("全部静音")};
 
     static int mode = MODE_A;
+    /** v1.99：最近一次非静音模式；「全部静音」下按音量 + 用它恢复出声。 */
+    static int lastAudible = MODE_A;
     static PlayerController top;     // 上屏 A
     static SecondPlayer bot;         // 下屏 B
 
@@ -38,13 +40,20 @@ final class AudioRouting {
 
     static void cycle() {
         mode = (mode + 1) % 4;
+        if (mode != MODE_MUTE) lastAudible = mode;
         apply();
         Log.i(TAG, "audio route -> " + name());
     }
 
     static void set(int m) {
         mode = Math.max(0, Math.min(3, m));
+        if (mode != MODE_MUTE) lastAudible = mode;
         apply();
+    }
+
+    /** v1.99：全部静音时按音量 + → 退回最近一次出声的模式（此前只改 pct、模式仍静音，按了没反应）。 */
+    static void unmute() {
+        if (mode == MODE_MUTE) set(lastAudible);
     }
 
     static void apply() {

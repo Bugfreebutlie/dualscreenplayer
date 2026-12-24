@@ -241,6 +241,11 @@ public class MainActivity extends Activity
     /* ---- 亮度 / 音量（控制台里那排 −/+ 按钮直接调）---- */
     private android.media.AudioManager audioManager;
     private Toast volToast;   // v1.98：音量键调节时的轻提示（上一次先 cancel 避免排队）
+    /* v1.99：离开 App 时把系统媒体音量还回去（「顶满」只是 App 前台期间的临时状态，
+     * 不带去桌面 / 别的应用）。static：搬屏重开新实例时沿用同一份会话状态。 */
+    private static int volBaseSys = -1;        // 进前台时（顶满前）的系统媒体音量档
+    private static boolean volTouched;          // 本次前台期间是否动过音量（滑条 / 音量键）
+    private static boolean volLeftRestored;     // 本次退后台已还原过（防 onStop / onDestroy 重复写）
     /** v1.96：副屏电量百分比定时刷新计数（watchTicker 每 5 秒刷一次）。 */
     private int battTick;
     /** 亮度百分比 5..100；-1 = 还没调过，跟随系统亮度（不覆盖）。这台机两屏在系统层绑定，改上屏窗口亮度即可同时控两屏。 */
@@ -307,11 +312,12 @@ public class MainActivity extends Activity
         // 第一次装/升级到这一版：自动把说明翻一次，之后不再打扰
         helpAutoPending = uiPref.getInt("help_seen", 0) == 0;
         audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-        // v1.98：上/下屏各一路 App 音量（0..100），所有机型统一；系统媒体音量固定顶满，
+        // v1.98：上/下屏各一路 App 音量（0..100），所有机型统一；系统媒体音量在 App 前台顶满，
         // 机身音量键由 App 接管调「总音量」（见 onHardwareVolumeKey）
+        // v1.99：顶满改到 onStart（onVolEnterForeground），退后台由 onStop 还回去
+        // （onVolLeaveForeground），不再让「顶满」留在系统里带到桌面 / 别的应用
         AudioRouting.topPct = AudioRouting.clampPct(uiPref.getInt("vol_top", 100));
         AudioRouting.botPct = AudioRouting.clampPct(uiPref.getInt("vol_bot", 100));
-        ensureSystemMediaVolumeMax("startup");
         android.util.Log.i("DualPlayer", "app volume topPct=" + AudioRouting.topPct
                 + " botPct=" + AudioRouting.botPct);
         brightPct = uiPref.getInt("brightness", -1);
@@ -422,6 +428,83 @@ public class MainActivity extends Activity
      * （旧版 splitVolume 分支只改软件增益、从不抬系统音量，小雕/大雕都会出现「拉满不响、
      * 退出 App 按机身键才变大」）。 */
 
+    /* ---- v1.99：进前台记基准并顶满；退后台按「你刚设的档位」还原（没调过就还原进 App 前的值） ----
+     * v1.98 的做法是进 App / 拖滑条 / 音量键时把 STREAM_MUSIC 顶满后就不管了：用户在 App 里把音量调小，
+     * 一退到桌面 / 别的应用，系统媒体音量仍是满格 →「到外面音量突然增大到最大」（群友实测反馈）。
+     * 现在：
+     *   · 进前台：记下当前系统媒体音量 volBaseSys（基准），再把系统顶满；volTouched 清零；
+     *   · 前台内拖滑条 / 按音量键：volTouched = true（只是 App 内相对档位变化，系统仍顶满）；
+     *   · 退后台：调过音量 → 把当前整体档位（上屏 A / 下屏 B / 两屏一起×0.6 / 静音=0）换算成系统档写回；
+     *             没调过 → 原样写回进 App 前的基准档（开一下 App 不会把系统音量改掉）。
+     * 再次进前台会把「上次写回的值」当作新基准，进出多次不会漂移。 */
+
+    /** 进入前台：记录系统媒体音量基准（仅会话开始时），再把系统顶满。 */
+    private void onVolEnterForeground() {
+        if (audioManager == null) return;
+        try {
+            int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            if (max <= 0) return;
+            int cur = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+            // 搬屏重开的新实例：沿用原会话的基准 / touched（旧实例 onStop 因 relocating 跳过还原）
+            if (volBaseSys < 0 || volLeftRestored) {
+                volBaseSys = Math.max(0, Math.min(max, cur));
+                volTouched = false;
+            }
+            volLeftRestored = false;
+            if (cur < max) {
+                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, max, 0);
+                android.util.Log.i("DualPlayer", "vol enter: system " + cur + " -> " + max
+                        + " (base=" + volBaseSys + ", pct " + AudioRouting.topPct + "/" + AudioRouting.botPct
+                        + ", mode=" + AudioRouting.name() + ")");
+            } else {
+                android.util.Log.i("DualPlayer", "vol enter: system already " + max
+                        + " (base=" + volBaseSys + ", pct " + AudioRouting.topPct + "/" + AudioRouting.botPct
+                        + ", mode=" + AudioRouting.name() + ")");
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("DualPlayer", "vol enter failed: " + t);
+        }
+    }
+
+    /** App 内当前「整体音量」百分比（退后台写回系统媒体音量用）。 */
+    private int volEffectivePct() {
+        int a = AudioRouting.clampPct(AudioRouting.topPct);
+        int b = AudioRouting.clampPct(AudioRouting.botPct);
+        switch (AudioRouting.mode) {
+            case AudioRouting.MODE_A: return a;
+            case AudioRouting.MODE_B: return b;
+            case AudioRouting.MODE_BOTH: return Math.round(Math.max(a, b) * 0.6f);
+            case AudioRouting.MODE_MUTE: return 0;
+            default: return Math.max(a, b);
+        }
+    }
+
+    /** 离开前台：把系统媒体音量还原（调过音量按当前档位，没调过还原基准档）。 */
+    private void onVolLeaveForeground(String why) {
+        if (audioManager == null || volLeftRestored) return;
+        volLeftRestored = true;
+        try {
+            int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            if (max <= 0) return;
+            int cur = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+            int want;
+            if (volTouched) {
+                want = Math.round(max * volEffectivePct() / 100f);
+            } else if (volBaseSys >= 0) {
+                want = volBaseSys;
+            } else {
+                return;
+            }
+            want = Math.max(0, Math.min(max, want));
+            if (cur != want) audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, want, 0);
+            android.util.Log.i("DualPlayer", "vol leave(" + why + "): system " + cur + " -> " + want
+                    + " (touched=" + volTouched + ", eff=" + volEffectivePct() + "%, top=" + AudioRouting.topPct
+                    + ", bot=" + AudioRouting.botPct + ", mode=" + AudioRouting.name() + ")");
+        } catch (Throwable t) {
+            android.util.Log.w("DualPlayer", "vol leave failed: " + t);
+        }
+    }
+
     /** 系统媒体音量顶到最大（不带系统音量面板）。 */
     private void ensureSystemMediaVolumeMax(String why) {
         if (audioManager == null) return;
@@ -448,6 +531,7 @@ public class MainActivity extends Activity
     /** side: 0=上屏 A，1=下屏 B。只改对应一路的 App 音量，实时生效并记住。 */
     private void setScreenVolumePct(int side, int pct) {
         pct = AudioRouting.clampPct(pct);
+        volTouched = true;   // v1.99：退后台时按当前档位写回系统媒体音量
         // 滑条代表该屏的绝对输出档位：先把系统总音量顶满，100% 才是真满格
         ensureSystemMediaVolumeMax("slider-" + (side == 0 ? "top" : "bot"));
         if (side == 0) AudioRouting.topPct = pct;
@@ -473,6 +557,9 @@ public class MainActivity extends Activity
      */
     public void onHardwareVolumeKey(int dir) {
         if (dir == 0) return;
+        volTouched = true;   // v1.99：退后台时按当前档位写回系统媒体音量
+        // v1.99：全部静音时按「音量 +」先退出静音（否则只改 pct、模式仍是静音 → 按了没声音）
+        if (dir > 0 && AudioRouting.mode == AudioRouting.MODE_MUTE) AudioRouting.unmute();
         ensureSystemMediaVolumeMax("volkey");
         int max = 15;
         if (audioManager != null) {
@@ -716,6 +803,7 @@ public class MainActivity extends Activity
     protected void onStart() {
         super.onStart();
         if (relocating) return;   // 这个实例马上要关掉，别再去上下屏的面板（否则留下孤儿任务）
+        onVolEnterForeground();   // v1.99：记基准并顶满系统媒体音量（退后台 onStop 还原）
         // 先登记成「双屏应用」，否则 nano 会自己盖住下屏并抢走下屏触摸
         Nano.claimBottom(getPackageName());
         BottomActivity.ensureRunning(this);
@@ -810,6 +898,7 @@ public class MainActivity extends Activity
         ui.removeCallbacks(placementCheck);
         // 正在搬家的旧实例不能去关面板：此时静态 instance 已经指向新实例了
         if (!relocating) {
+            onVolLeaveForeground("onStop");   // v1.99：退后台 / 退到别的应用时把系统媒体音量还原
             // 先明确告诉 Nano「主界面退场了」，看门狗会在 2 秒后无条件把覆盖层还回去。
             // 不能只靠 watchStop：下屏 Activity 被系统直接销毁时它不会被调用，
             // LIVE 永远清不干净，覆盖层就一直停在 0 = 整屏全黑。
@@ -867,6 +956,7 @@ public class MainActivity extends Activity
     protected void onDestroy() {
         super.onDestroy();
         if (isFinishing() && !relocating) {
+            onVolLeaveForeground("destroy");   // v1.99：兜底（onStop 已还原则跳过）
             // 先把下屏任务整块摘掉，再去把覆盖层还给 Gamma，避免留下搬屏的窗口
             BottomActivity.stop(this);
             Nano.shutdown();
@@ -5995,6 +6085,7 @@ public class MainActivity extends Activity
         // 0) 先扣住覆盖层交还：后面 onPause/onStop/onDestroy 里的 release 全部忽略，
         //    绝不能在界面还看得见的时候写 show_overlay=1（会被 Gamma 当成按 HOME → 挂起卡片卡死）。
         Nano.holdForQuit();
+        onVolLeaveForeground("quitApp");   // v1.99：彻底退出前先还原系统媒体音量
         // 1) 双源在播就先走正规退出双源（记下 B 的进度、释放下屏 B、清下屏画面）
         try {
             if (dualMode) onExitDual();
