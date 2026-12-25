@@ -100,6 +100,13 @@ public class BottomActivity extends Activity {
             Log.w(TAG, "no secondary display");
             return;
         }
+        // v2.01：主界面自己就落在副屏（例如从下屏桌面启动、正在搬回上屏）时，绝不能把下屏面板
+        // 也起到同一块屏上——否则面板抢焦点 → 主界面 onStop 又 stop 掉面板 → 每 2 秒无限重起。
+        android.view.Display hd = host.getDisplay();
+        if (hd != null && hd.getDisplayId() == d.getDisplayId()) {
+            Log.w(TAG, "skip bottom launch: host is on secondary display " + hd.getDisplayId());
+            return;
+        }
         Intent i = new Intent(host, BottomActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();

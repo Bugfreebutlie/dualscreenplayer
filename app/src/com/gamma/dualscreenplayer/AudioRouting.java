@@ -11,8 +11,11 @@ import android.util.Log;
  *   · 系统 STREAM_MUSIC 是「总音量」，只交给机身音量键调（App 内不拦截音量键，不再抢成软件增益）。
  *   · 上屏 A / 下屏 B 各有一路独立的 App 增益（topPct / botPct，0..100），
  *     直接乘在各自 MediaPlayer 的 setVolume 上，单独拖动任一滑条都能听见那一路变。
- *   · 进 App / 拖音量滑条时由 MainActivity 把系统媒体音量顶到最大，
- *     这样 100% 就是本机最大声，不会再被「进 App 时系统音量本来多大，满格就只有多大」卡住。
+ * v2.00 音量曲线：
+ *   · topPct / botPct 现在是「响度百分比」（0..100），内部按平方映射成 MediaPlayer 的线性幅度
+ *     （gain = pct² / 10000）。旧版直接拿 pct/100 当幅度，最低几档（7% ≈ -23dB）就已经很响；
+ *     平方后 7% ≈ -46dB、20% ≈ -28dB、50% ≈ -12dB、100% = 满幅，低档才真的轻得下来。
+ *   · 系统 STREAM_MUSIC 仍是机身总音量（控制中心 / 系统面板也能调它），App 只乘自己这两路增益。
  */
 final class AudioRouting {
     private static final String TAG = "DualPlayer";
@@ -64,10 +67,16 @@ final class AudioRouting {
             case MODE_BOTH: a = 0.6f; b = 0.6f; break;
             default: break;
         }
-        a *= clampPct(topPct) / 100f;
-        b *= clampPct(botPct) / 100f;
+        a *= loudnessGain(clampPct(topPct));
+        b *= loudnessGain(clampPct(botPct));
         if (top != null) top.setStreamVolume(a);
         if (bot != null) bot.setVolume(b);
+    }
+
+    /** v2.00：响度百分比（0..100）→ 线性幅度（平方曲线，低档明显更轻）。 */
+    static float loudnessGain(int pct) {
+        float x = clampPct(pct) / 100f;
+        return x * x;
     }
 
     /** 退出双源：恢复上屏单路出声。 */

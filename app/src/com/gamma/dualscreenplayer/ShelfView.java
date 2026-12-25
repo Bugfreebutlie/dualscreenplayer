@@ -166,6 +166,8 @@ public class ShelfView extends View {
     private boolean kidMode;
     private String kidChip = "";
     private String nowTitle = "";
+    /** v2.00：正在播放那一集的完整路径（在网格里给那一张卡片标「▶ 正在播放」，不再跟着光标跑）。 */
+    private String nowPath = "";
 
     /** 普通模式「多选片单」：左片单匣每行画勾选框，A 勾选 / 取消；X 全选；Y 删除；B 完成。 */
     private boolean selMode;
@@ -503,14 +505,40 @@ public class ShelfView extends View {
     }
 
     public void setNowTitle(String title) {
+        setNowPlaying(title, nowPath);
+    }
+
+    /**
+     * v2.00：同步「正在播放的是哪一集」（标题给儿童模式正在播放条 / 顶栏副标题，路径给网格卡片徽标）。
+     * 光标（蓝框）与正在播放（▶ 正在播放）从此是两个独立标记：光标只跟上下选片走，▶ 只在真正在播的那张卡上。
+     */
+    public void setNowPlaying(String title, String path) {
         String nt = title == null ? "" : title;
-        if (nt.equals(nowTitle)) return;
+        String np = path == null ? "" : path;
+        if (nt.equals(nowTitle) && np.equals(nowPath)) return;
         boolean wasBar = kidMode && !nowTitle.isEmpty();
         nowTitle = nt;
+        nowPath = np;
         boolean nowBar = nowBarVisible();
         if (!nowBar && area == AREA_NOW) area = AREA_GRID;
         if (wasBar != nowBar) ensureVisible(false);
         invalidate();
+    }
+
+    /** v2.00：回片单时光标落到正在播的这一集（在另一个片单 / 找不到就保持原位）。 */
+    public boolean focusPath(String path) {
+        if (path == null || path.isEmpty() || items.isEmpty()) return false;
+        for (int i = 0; i < items.size(); i++) {
+            if (path.equals(items.get(i).file.getAbsolutePath())) {
+                gridFocus = i;
+                scrollTarget = scrollY;   // 先按当前滚动位算，不贴边就保持不动
+                ensureVisible(false);
+                invalidate();
+                notifyFocus();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** v1.98：儿童模式正在播放时，在顶栏下面常显「正在播放：剧名 + 回播放台」条。 */
@@ -640,6 +668,7 @@ public class ShelfView extends View {
     /** 设置当前片单的节目（index 必须等于当前 railFocus，否则丢弃过期结果）。 */
     public void setEpisodes(List<File> files, int index) {
         if (index != railFocus) return;
+        boolean firstLoad = loadedIdx != index;
         loading = false;
         loadedIdx = index;
         loadedOk = true;
@@ -664,6 +693,7 @@ public class ShelfView extends View {
         }
         String sig = sb.toString();
         if (sig.equals(signature)) {
+            if (firstLoad && focusNowInItems()) { scrollTarget = 0f; ensureVisible(false); }
             refreshSeen();
             invalidate();
             notifyFocus();
@@ -673,11 +703,25 @@ public class ShelfView extends View {
         allItems.clear();
         allItems.addAll(next);
         if (sortDesc && allItems.size() > 1) java.util.Collections.reverse(allItems);
-        rebuildFiltered(true);
+        // v2.00：同一张片单重新扫到新文件时保留当前光标，不再粗暴跳回第 1 集；首次载入则落到正在播的那一集
+        rebuildFiltered(false);
+        if (firstLoad && focusNowInItems()) { scrollTarget = 0f; ensureVisible(false); }
         refreshSeen();
         loadThumbs();
         invalidate();
         notifyFocus();
+    }
+
+    /** v2.00：把光标移到「正在播放」的那一集（在当前网格里才移动）。 */
+    private boolean focusNowInItems() {
+        if (nowPath == null || nowPath.isEmpty() || items.isEmpty()) return false;
+        for (int i = 0; i < items.size(); i++) {
+            if (nowPath.equals(items.get(i).file.getAbsolutePath())) {
+                gridFocus = i;
+                return true;
+            }
+        }
+        return false;
     }
 
     /** v1.98：从观看记录刷新每集的「已看」标记与累计进度（回到片单 / 播完换集时调用）。 */
@@ -1918,11 +1962,15 @@ public class ShelfView extends View {
             canvas.drawText(lb, r.left + dp(11), r.centerY() - (fm.ascent + fm.descent) / 2f, tp);
             right = r.left - dp(8);
         }
-        // 左侧一行当前片单 / 正在播信息
+        // 左侧一行：搜索态显示命中数；否则显示「预览 · 光标这集的片名」（= 上屏静帧预览 / 光标卡片，
+        // 两者永远是同一集）；v2.00 不再在这里写正在播放的片名（那个由卡片上的「▶ 正在播放」徽标标出）
         String info;
         String plName = currentPlaylistName();
         if (filterQuery.length() > 0) {
             info = L.t("搜索「") + filterQuery + "」" + items.size() + "/" + allItems.size() + L.t(" · B 清除");
+        } else if (focusedInfo() != null) {
+            FocusInfo fi = focusedInfo();
+            info = L.t("预览") + " · " + fi.title;
         } else if (nowTitle != null && nowTitle.length() > 0) {
             info = "▶ " + nowTitle;
         } else if (resumeLabel != null && resumeLabel.length() > 0) {
@@ -2146,6 +2194,8 @@ public class ShelfView extends View {
     private void drawCard(Canvas canvas, int idx, float x0, float y0, int w) {
         Item it = items.get(idx);
         boolean sel = area == AREA_GRID && idx == gridFocus;
+        // v2.00：正在播放只看「路径」，不再把光标卡当成正在播放
+        boolean now = nowPath != null && !nowPath.isEmpty() && nowPath.equals(it.file.getAbsolutePath());
         float cw = colW(w), th = thumbH(w), ch = cardH(w);
         float lift = sel ? -dp(2) : 0f;
         float top = y0 + lift;
@@ -2242,6 +2292,27 @@ public class ShelfView extends View {
             canvas.drawRect(x0, top + th - ph, x0 + cw * frac, top + th, p);
         }
 
+        // v2.00：正在播放徽标（只在真正在播的那张卡左上角，和光标蓝框分开）
+        if (now) {
+            String nowTxt = "▶ " + L.t("正在播放");
+            tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            tp.setTextSize(dp(10.5f));
+            float nw2 = tp.measureText(nowTxt) + dp(16);
+            float nh2 = dp(19);
+            r2.set(x0 + dp(6), top + dp(6), x0 + dp(6) + nw2, top + dp(6) + nh2);
+            p.setColor(0xE62B2412);
+            canvas.drawRoundRect(r2, nh2 / 2, nh2 / 2, p);
+            p.setColor(0xFFFFC857);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.1f));
+            canvas.drawRoundRect(r2, nh2 / 2, nh2 / 2, p);
+            p.setStyle(Paint.Style.FILL);
+            tp.setColor(0xFFFFE2A6);
+            Paint.FontMetrics nfm = tp.getFontMetrics();
+            canvas.drawText(nowTxt, r2.left + dp(8),
+                    r2.top + nh2 / 2 - (nfm.ascent + nfm.descent) / 2, tp);
+        }
+
         // 标题条
         r2.set(x0, top + th, x0 + cw, top + ch);
         p.setColor(CARD_BAR);
@@ -2256,7 +2327,7 @@ public class ShelfView extends View {
 
         canvas.restore();
 
-        // 描边
+        // 描边：只有光标（蓝框 + 轻微浮起）；v2.00 起不再在光标上画 ▶ 圆标（那个位置让人以为光标 = 正在播放）
         int focusCol = kidMode ? FOCUS_KID : Theme.ACCENT;
         if (sel) {
             p.setStyle(Paint.Style.STROKE);
@@ -2267,17 +2338,6 @@ public class ShelfView extends View {
             p.setColor(focusCol);
             canvas.drawRoundRect(r, rad, rad, p);
             p.setStyle(Paint.Style.FILL);
-
-            float bx = x0 + dp(16), by = top + dp(16);
-            p.setColor(0xE6192233);
-            canvas.drawCircle(bx, by, dp(10), p);
-            p.setColor(focusCol);
-            Path bt = new Path();
-            bt.moveTo(bx - dp(3), by - dp(4.8f));
-            bt.lineTo(bx + dp(4.8f), by);
-            bt.lineTo(bx - dp(3), by + dp(4.8f));
-            bt.close();
-            canvas.drawPath(bt, p);
         } else {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp(1.2f));

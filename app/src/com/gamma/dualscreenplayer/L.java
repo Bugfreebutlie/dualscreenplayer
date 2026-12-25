@@ -40,7 +40,7 @@ final class L {
     }
 
     private static Map<String, String> build() {
-        Map<String, String> m = new HashMap<String, String>(1546);
+        Map<String, String> m = new HashMap<String, String>(1578);
         fill0(m);
         fill1(m);
         fill2(m);
@@ -245,6 +245,7 @@ final class L {
         m.put("三张卡片", "Three cards");
         m.put("上一个视频还在搬，稍等一下", "Still moving the previous video, one moment");
         m.put("上一集", "Previous ep");
+        m.put("上一集 / 下一集（L1 / R1 仍是 -10 秒 / +10 秒；列表里 L2 / R2 是一步回顶栏 / 跳到最底）", "Previous / next episode (L1 / R1 still -10 s / +10 s; in lists L2 / R2 jump to top / bottom)");
         m.put("上下对调只在双屏同放时可用", "Swap is only available in Play both");
         m.put("上下对调要两块屏都在放片", "Swap needs both screens playing");
         m.put("上下对调：画面、进度、片单一起换过来（L1 + R1、面板模式条里的「⇄ 对调」也一样）；单屏按 Y 只提示你先开「双屏同放」", "Swap: picture, progress and list all swap over (same as L1 + R1 or “⇄ Swap” in the panel mode bar); in single mode Y only reminds you to start “Play both”");
@@ -294,13 +295,14 @@ final class L {
         m.put("不到", "under");
         m.put("不设上限（到点也不会锁）", "No limit (won't lock when time is up)");
         m.put("不限", "No limit");
-        m.put("不限时", "Unlimited");
     }
 
     private static void fill2(Map<String, String> m) {
+        m.put("不限时", "Unlimited");
         m.put("不限时段（任何时间都能看）", "Any time (no hour limit)");
         m.put("两个入口：① 儿童首页按 R2（或点右下角「R2 家长设置」）；② 场景层选中「儿童守护」按 X → 输家长密码：儿童片单管理（＋添加文件夹片单 / 改名 / 移除）、每日时长、「可看时段 · 开始」「可看时段 · 结束」、连续休息、改密码", "Two ways in: ① R2 on the Kids home screen (or tap “R2 Parent” at bottom-right); ② select “Kids Guard” in the scene layer and press X → enter parent PIN: manage kids playlists (＋ Add folder list / rename / remove), daily limit, “Allowed hours · Start” / “Allowed hours · End”, watch break, change PIN");
         m.put("两块屏会一起冻住，只能强制重启。\n\n", "Both screens freeze and need a forced reboot.\n\n");
+        m.put("两套独立相乘：① 系统总音量（STREAM_MUSIC，15 档）—— 进 App 时临时顶满，RP 控制中心 / 系统音量面板调的就是它，上下两路一起变大变小；② 上屏 A / 下屏 B 各一条 App 音量（0..100%，1% 步进，平方曲线 → 低档更轻、档间更细），滑条只改对应那一路，即时生效并记住。两者互不覆盖：控制中心调小后拖 App 滑条不会把系统音量顶回去，拖过滑条/按过音量键后退后台也不会把你用控制中心调的值盖掉。机身音量键被固件拦截，App 接管成 20 档（每档 5%），按一下把上下屏两条滑条一起对齐到这一档，之后拖任一条只微调那一路。退出 App 时把系统媒体音量还原成你刚设的档位（没调过就还原进 App 前的值）", "Two independent layers multiplied together: (1) system master volume (STREAM_MUSIC, 15 steps) — raised to max when entering the app; this is what the RP control center / system panel adjusts, affecting both screens together; (2) separate App volumes for top A and bottom B (0..100%, 1% steps, squared curve so low steps are much quieter and levels are finer), each slider changes only its own path, applies instantly and is remembered. They never overwrite each other: after lowering volume in the control center, moving an App slider will not push system volume back up, and leaving the app will not overwrite the value you set in the control center. Hardware volume keys are captured by the firmware, so the app takes them as 20 steps (5% each) and aligns both sliders to that step; afterwards dragging either slider fine-tunes just that path. On exit the system media volume is restored to your chosen level (or the pre-app level if you never changed it)");
         m.put("两屏一起", "Both screens");
         m.put("两张卡片", "Two cards");
         m.put("两次输入不一样，请重新设置", "The two entries don't match, please set again");
@@ -416,15 +418,16 @@ final class L {
         m.put("双 览 · L A Y E R V I E W", "D U A L V I E W  ·  L A Y E R V I E W");
         m.put("双屏看片时下屏底部两排快捷条：第一排 [◉ 控 B/A ▸]（点一下切按键控哪块屏）· ⏮ · -10s · ⏸/▶ · +10s · ⏭ · ☰ 面板；第二排 ↺ 从头 · 倍速 · 字幕（无文件/开/关）；顶上一条细进度线跟着当前作用屏。进入双屏、点一下画面或收起面板后会显示 3 秒，然后自动淡出成干净全屏（画面不缩小，占的是下方黑边）；看片时点一下画面随时再唤出，按住按钮/拖动时不会中途消失", "While dual screens play, the bottom shows two quick-bar rows: row 1 is [◉ Ctl B/A ▸] (tap to switch which screen the keys control) · ⏮ · -10s · ⏸/▶ · +10s · ⏭ · ☰ Panel; row 2 is ↺ Restart · Speed · Subtitle (None/On/Off); a thin progress line at the top follows the active screen. It shows for 3 s after entering dual, tapping the picture or collapsing the panel, then fades to a clean full screen (the picture does not shrink — it uses the black bar below). Tap the picture while playing to bring it back; it won't vanish while you hold a button or drag");
         m.put("双源", "Dual");
-        m.put("双览", "DualView");
-        m.put("双览 · 儿童守护", "DualView · Kids Guard");
     }
 
     private static void fill3(Map<String, String> m) {
+        m.put("双览", "DualView");
+        m.put("双览 · 儿童守护", "DualView · Kids Guard");
         m.put("双览 · 选择场景", "DualView · Choose a scene");
         m.put("取消", "Cancel");
         m.put("只从儿童模式里移除，文件夹和视频都不删。", "Only removed from Kids Mode; folders and videos are not deleted.");
         m.put("只对「当前作用屏」生效，另一块屏不动；面板收起时 ←→ / L1·R1 = ±10 秒，↑↓ = 上一集 / 下一集，A = 播放/暂停，L2/R2 = ±60 秒", "Only affects the active screen; the other screen stays put. With the panel collapsed: ←→ / L1·R1 = ±10 s, ↑↓ = previous / next episode, A = play/pause, L2/R2 = ±60 s");
+        m.put("只对「当前作用屏」生效，另一块屏不动；面板收起时 ←→ / L1·R1 = ±10 秒，↑↓ = 上一集 / 下一集，A = 播放/暂停，L2/R2 = 上一集 / 下一集", "Only affects the active screen; the other screen stays put. With the panel collapsed: ←→ / L1·R1 = ±10 s, ↑↓ = previous / next episode, A = play/pause, L2/R2 = previous / next episode");
         m.put("只有儿童片单（各文件夹片单里的视频，含子文件夹）组成的匣子双栏：没有编辑、换源、双源，退出卡在儿童场景层", "Shelf shows only kids playlists (videos from the folder lists, including subfolders) in two panes: no edit, source switch or dual source; Back stays in the kids scene layer");
         m.put("只看儿童文件夹 · 时长管理", "Kids folder only · time limits");
         m.put("只看儿童片单 · 护眼休息", "Kids playlists only · eye-care breaks");
@@ -439,6 +442,7 @@ final class L {
         m.put("可看时段 全天", "Allowed hours: all day");
         m.put("右上角「＋ 新建」可以建一个", "Use “＋ New” at top-right to create one");
         m.put("右栏网格上方一排最多 4 颗：▶ 回播放台（正在播时）或 ▶ 继续观看（没在播但有看到一半的片子时，按 A 接着看）· ▶ 全部播放 · 随机一集（R2）· 名称↑↓（L2，切换正序/倒序）；左侧显示「上次看到 时间 · 片名」或当前片单 / 正在播放；顶栏常显 5 颗「存储 · ☑ 多选 · 🔍 搜索 · 说明 · ＋ 新建」，副标题显示「张数 · 集数 · 存储可用 xGB / yGB」，片单匣底部显示「共 N 张片单 · M 集」，网格不足一屏时下方会补一张本片单概览卡（来源路径 · 集数 · 快捷键提示）", "Above the right grid up to 4 chips: ▶ Back to player (while playing) or ▶ Continue (when not playing but something is half-watched — A resumes) · ▶ Play all · Random (R2) · Name↑↓ (L2, toggles order); the left shows “Last at time · title” or the current list / now playing; the top bar always shows 5 chips “Storage · ☑ Select · 🔍 Search · Help · ＋ New”; the subtitle shows “count · episodes · free xGB / yGB”; the shelf bottom shows “Total N lists · M eps”; when the grid is shorter than a screen, an overview card for this list is appended (source path · episodes · shortcut hints)");
+        m.put("右栏网格上方一排最多 4 颗：▶ 回播放台（正在播时）或 ▶ 继续观看（没在播但有看到一半的片子时，按 A 接着看）· ▶ 全部播放 · 随机一集（R2）· 名称↑↓（L2，切换正序/倒序）；左侧显示「预览 · 光标这一集」（和上屏预览、光标蓝框永远是同一集；搜索时显示命中数）。正在播的那一张卡左上角单独标「▶ 正在播放」，退到片单后光标也会落到正在播的这一集；顶栏常显 5 颗「存储 · ☑ 多选 · 🔍 搜索 · 说明 · ＋ 新建」，副标题显示「张数 · 集数 · 存储可用 xGB / yGB」，片单匣底部显示「共 N 张片单 · M 集」，网格不足一屏时下方会补一张本片单概览卡（来源路径 · 集数 · 快捷键提示）", "Up to 4 pills above the right grid: ▶ Back to player (while playing) or ▶ Continue watching (half-watched title, A resumes) · ▶ Play all · Random (R2) · Name ↑↓ (L2, toggles order); the left side shows “Preview · focused episode” (always the same episode as the top-screen preview and the blue focus frame; shows hit count while searching). The card that is actually playing is marked “▶ Playing” at its top-left, and returning to the list puts the cursor on that episode; the top bar always shows 5 pills “Storage · ☑ Multi · 🔍 Search · Help · ＋ New”, the subtitle shows “lists · episodes · free space xGB / yGB”, the shelf footer shows “N lists · M episodes”, and when the grid is shorter than the screen an overview card is added below (source path · episode count · shortcut hints)");
         m.put("右边「改名 / ✕」管理这一行；顶部「＋ 添加」再加一个文件夹片单", "Use “Rename / ✕” on the right to manage this row; “＋ Add” at the top adds another folder list");
         m.put("合并成一个列表（共 ", "Merge into one list (");
         m.put("名称", "Name");
@@ -446,6 +450,11 @@ final class L {
         m.put("名称 / 集数 ↓", "Name / Ep ↓");
         m.put("名称↑", "Name↑");
         m.put("名称↓", "Name↓");
+        m.put("后台播放", "Background play");
+        m.put("后台播放·关", "BG play · Off");
+        m.put("后台播放·开", "BG play · On");
+        m.put("后台播放：关 · 退到后台自动暂停，回来接着放", "Background play: OFF · pauses in background and resumes when you return");
+        m.put("后台播放：开 · 退到桌面 / 别的应用也继续出声", "Background play: ON · keeps audio when going home / switching apps");
         m.put("回列表继续翻（上屏不断片）", "Back to list to keep browsing (top keeps playing)");
         m.put("回到儿童片单继续选片", "Back to kids playlists to pick more");
         m.put("回到儿童片单首页", "Back to the kids home");
@@ -453,6 +462,7 @@ final class L {
         m.put("回到控制台 · 下屏没有开播任何片子", "Back to console · nothing is playing on the bottom");
         m.put("回到锁屏，明天再来", "Back to lock screen, come back tomorrow");
         m.put("圆角信息卡（封面 + 状态胶囊「第 k / N 集」+ 片名 + 「下一集 …」）→ 粗进度卡 → 五颗自绘图标键（上一集 · -10s · 暂停/播放 · +10s · 下一集）→「画面与声音」小标题 + 并排三条滑条（亮度 / 上屏音量 / 下屏音量）→ 一排 5 颗入口键（↺ 从头 · 倍速 · 字幕 · ▶ 双屏同放 · ☰ 说明）→ 最底「▶ 返回播放 / ■ 停止 / ✕ 退出软件」；儿童模式隐藏危险入口、行高间距放大", "Rounded info card (cover + status pill “Episode k / N” + title + “Next …”) → thick progress card → five custom icon buttons (prev · -10s · pause/play · +10s · next) → “Picture & sound” heading + three side-by-side sliders (brightness / top volume / bottom volume) → a row of 5 entries (↺ Restart · Speed · Subtitle · ▶ Dual play · ☰ Help) → bottom “▶ Back to play / ■ Stop / ✕ Quit app”; kid mode hides dangerous entries and enlarges row height/spacing");
+        m.put("圆角信息卡（封面 + 状态胶囊「第 k / N 集」+ 片名 + 「下一集 …」）→ 粗进度卡 → 五颗自绘图标键（上一集 · -10s · 暂停/播放 · +10s · 下一集）→「画面与声音」小标题 + 并排三条滑条（亮度 / 上屏音量 / 下屏音量）→ 一排 6 颗入口键（↺ 从头 · 倍速 · 字幕 · ▶ 双屏同放 · 后台播放·关/开 · ☰ 说明）→ 最底「▶ 返回播放 / ■ 停止 / ✕ 退出软件」；儿童模式隐藏危险入口、行高间距放大", "Rounded info card (cover + pill “ep k / N” + title + “Next …”) → thick seek card → five icon keys (previous · -10s · pause/play · +10s · next) → “Picture & sound” caption + three sliders side by side (brightness / top volume / bottom volume) → a row of 6 shortcut keys (↺ Restart · Speed · Subtitles · ▶ Dual play · BG play On/Off · ☰ Help) → bottom “▶ Back to player / ■ Stop / ✕ Quit app”; kids mode hides risky entries and enlarges rows");
         m.put("圆角信息卡（封面 + 状态胶囊「第 k / N 集」+ 片名 + 「下一集 …」）→ 粗进度卡 → 五颗自绘图标键（上一集 · -10s · 暂停/播放 · +10s · 下一集）→「画面与声音」小标题 + 并排亮度/音量滑条 → 一排 5 颗入口键（↺ 从头 · 倍速 · 字幕 · ▶ 双屏同放 · ☰ 说明）→ 最底「▶ 返回播放 / ■ 停止 / ✕ 退出软件」；儿童模式隐藏危险入口、行高间距放大", "Rounded info card (cover + status chip “Ep k / N” + title + “Next: …”) → thick progress card → five custom icon keys (previous · -10s · pause/play · +10s · next) → “Picture & sound” heading + side-by-side brightness/volume sliders → a row of 5 entry keys (↺ Restart · Speed · Subtitle · ▶ Play both · ☰ Help) → bottom “▶ Back to playback / ■ Stop / ✕ Quit app”; Kids Mode hides risky entries and enlarges row height and spacing");
         m.put("在 0.75× → 1.0× → 1.25× → 1.5× → 2.0× 间循环，按钮上直接显示当前倍速；选好的倍速会记住，切下一集 / 重开软件都沿用", "Cycles through 0.75× → 1.0× → 1.25× → 1.5× → 2.0× and shows the current speed on the button; the chosen speed is remembered across episodes and restarts");
         m.put("在「", "Search “");
@@ -493,6 +503,7 @@ final class L {
         m.put("对调要两块屏都在放片：先用「双屏同放」让下屏也放一部", "Swap needs both screens playing: use “Play both” to start a video on the bottom first");
         m.put("封面预览", "Cover preview");
         m.put("展开 / 收起完整面板（点快捷条最右「☰ 面板」或左摇杆按下也一样）；面板自上而下 6 排：模式条（控上屏/下屏 · 片名 · ▽收起）→ 粗进度卡 → 五颗播放键 → 亮度/音量 → ↺ 从头 · 倍速 · 字幕 · ☰ 说明 → 出口行「⇄ 对调 · 🔊 音源 · ≡ 换片 · 退出双屏（上屏继续）· ■ 停止」；面板展开时快捷条自动隐藏，12 秒无操作自动收起（按住/拖滑条期间不计时）", "Expand / collapse the full panel (tap “☰ Panel” at the right end of the quick bar, or press the left stick); the panel has 6 rows top to bottom: mode bar (control top/bottom · title · ▽ Collapse) → thick progress card → five playback keys → brightness/volume → ↺ Restart · Speed · Subtitle · ☰ Help → exit row “⇄ Swap · 🔊 Audio · ≡ Switch · Exit dual (top keeps playing) · ■ Stop”; the quick bar hides while the panel is open, and the panel auto-collapses after 12 s idle (paused while holding or dragging a slider)");
+        m.put("展开 / 收起完整面板（点快捷条最右「☰ 面板」或左摇杆按下也一样）；面板自上而下 6 排：模式条（控上屏/下屏 · 片名 · ▽收起）→ 粗进度卡 → 五颗播放键 → 亮度/音量 → ↺ 从头 · 倍速 · 字幕 · 后台播放·关/开 · ☰ 说明 → 出口行「⇄ 对调 · 🔊 音源 · ≡ 换片 · 退出双屏（上屏继续）· ■ 停止」；面板展开时快捷条自动隐藏，12 秒无操作自动收起（按住/拖滑条期间不计时）", "Expand / collapse the full panel (tap “☰ Panel” at the right end of the quick bar, or press the left stick); the panel has 6 rows top to bottom: mode bar (target screen · title · ▽ collapse) → thick seek card → five playback keys → brightness/volume → ↺ Restart · Speed · Subtitles · BG play On/Off · ☰ Help → exit row “⇄ Swap · 🔊 Audio · ≡ Change · Exit dual (top keeps playing) · ■ Stop”; while expanded the quick bar hides, and it auto-collapses after 12 s idle (holding / dragging sliders pauses the timer)");
         m.put("已从 ", "Resumed from ");
         m.put("已从头播放", "Restarted from the beginning");
         m.put("已保存列表「", "Saved list “");
@@ -530,6 +541,9 @@ final class L {
         m.put("已经是下屏 B 的第 1 集（", "Already episode 1 for Bottom B (");
         m.put("已退出儿童模式", "Exited Kids Mode");
         m.put("已退出双屏 · 下屏回到播放控制台", "Exited dual · bottom back to console");
+    }
+
+    private static void fill4(Map<String, String> m) {
         m.put("已选 ", "Selected ");
         m.put("已静音", "Muted");
         m.put("建不了文件夹", "Can't create folder");
@@ -541,9 +555,6 @@ final class L {
         m.put("快进", "Forward");
         m.put("快退", "Rewind");
         m.put("快退 / 快进 60 秒", "Rewind / forward 60 s");
-    }
-
-    private static void fill4(Map<String, String> m) {
         m.put("想上下屏各放一部 → 播放中按 MENU（或 START / 左摇杆按下），下屏再挑一部", "To play one on each screen → while playing press MENU (or START / left stick press) and pick another on the bottom screen");
         m.put("我的列表", "My lists");
         m.put("我的列表 · ", "My lists · ");
@@ -573,6 +584,8 @@ final class L {
         m.put("换成新的 4 位数字", "Enter a new 4-digit PIN");
         m.put("接下来", "Next");
         m.put("控制台", "Console");
+        m.put("控制台 / 双源面板「后台播放·关/开」：关（默认）退后台自动暂停两路，回前台接着放；开则退后台继续出声，系统媒体音量保持不动（不会突然变小）", "Console / dual panel “BG play On/Off”: Off (default) pauses both paths in background and resumes on return; On keeps playing in background and leaves system media volume untouched (no sudden drop in loudness)");
+        m.put("控制台 / 双源面板的「后台播放·关/开」按钮（默认关，记住选择）：关 → 按 HOME 或切到别的应用自动暂停，回到 App 接着放；开 → 退到后台继续出声，不打断", "The “BG play On/Off” key in the console / dual panel (default Off, remembered): Off → pressing HOME or switching apps auto-pauses and resumes when you return; On → keeps audio in background without interruption");
         m.put("控制台 ›", "Console ›");
         m.put("控制台最右下那颗红键：按一下变「再按一次 · 确认退出」，3 秒内再按一下才真的退——停播、收起上下屏界面回桌面，软件彻底关掉，不留后台；超时没再按会自动恢复，不会误退", "The red key at bottom-right of the console: press once to turn it into “Press again · Confirm quit”, then press again within 3 s to really quit — stops playback, closes both screens back to the home, and fully exits with nothing left in the background; if you don't press again in time it reverts, so no accidental quits");
         m.put("控制台里上下换行（首尾回滚）；列表里仍是上一集 / 下一集", "Up / down moves between rows in the console (wraps); in a list it is still previous / next episode");
@@ -651,6 +664,9 @@ final class L {
         m.put("没有找到匹配「", "No results for “");
         m.put("测试用儿童配置已写入", "Test kid config applied");
         m.put("浏览：下屏焦点移到哪一集，上屏即时切静帧/封面预览（零解码、不抢音频）；播放：按任意控制键，上屏底部浮出 3 秒信息条（片名 + 进度 + 时间）；空闲：场景层是大号翻页时钟（四张数字牌翻页 + 冒号闪烁）+ 日期电量，还有一只小兔子不定时从任意屏幕边冒出来，每次换一组随机路点在全屏范围里无规则地连蹦快窜（时而高蹦、时而小碎步），穿到另一侧屏幕边就消失；儿童休息/时间锁：上屏也是对应的休息/锁定画面", "Browse: wherever the bottom focus lands, the top instantly shows a still / cover preview (zero decoding, no audio grab); Play: pressing any control key floats a 3 s info strip at the bottom of the top screen (title + progress + time); Idle: the scene layer is a big flip clock (four digit cards flipping + blinking colon) + date and battery, and a little rabbit pops out from random screen edges now and then, hopping fast along random waypoints across the screen (sometimes big hops, sometimes tiny steps) and vanishing when it crosses to the other edge; Kids break / time lock: the top shows the matching break / lock screen");
+    }
+
+    private static void fill5(Map<String, String> m) {
         m.put("添加儿童片单", "Add kids playlist");
         m.put("添加到「", "Add to “");
         m.put("添加文件夹片单", "Add folder list");
@@ -664,9 +680,6 @@ final class L {
         m.put("点右上「＋ 添加」选一个文件夹（内部存储或 TF 卡都行）", "Tap “＋ Add” at top-right to pick a folder (internal storage or TF card)");
         m.put("点行前面的方框勾选，底部「🗑 删除」一次删掉", "Tick the box in front of rows, then “🗑 Delete” at the bottom removes them at once");
         m.put("点行勾选，底部批量删除", "Tap rows to tick them, then batch-delete at the bottom");
-    }
-
-    private static void fill5(Map<String, String> m) {
         m.put("点视频就加进列表 · 点文件夹继续往下", "Tap a video to add it · tap a folder to go deeper");
         m.put("片单「", "List “");
         m.put("片单内搜索", "Search in list");
@@ -706,6 +719,8 @@ final class L {
         m.put("至少保留一个儿童片单；要换文件夹请先「＋ 添加」新的再移除这个", "Keep at least one kids playlist; to change folders, “＋ Add” the new one first, then remove this");
         m.put("菜单/删除", "Menu/Delete");
         m.put("落在这排时方向键每按一次 ±5%，A 不起作用（防误触）", "On this row each D-pad press is ±5%, A does nothing (prevents accidental presses)");
+        m.put("落在这排时方向键每按一次：音量 ±1%，亮度 ±5%；A 不起作用（防误触）", "On this row each ←→ press changes volume ±1% or brightness ±5%; A does nothing (prevents mis-taps)");
+        m.put("落在进度卡上：-10 秒 / +10 秒；落在滑条上：每档 ±1%（音量）/ ±5%（亮度）", "On the seek card: -10 s / +10 s; on a slider: ±1% per step (volume) / ±5% (brightness)");
         m.put("落在进度卡上：-10 秒 / +10 秒；落在滑条上：每档 ±5%", "On the progress card: -10 s / +10 s; on a slider: ±5% per step");
         m.put("要退出儿童模式：回场景层选「退出儿童模式」并输入家长密码", "To exit Kids Mode: go back to the scene layer, select “Exit Kids Mode” and enter the parent PIN");
         m.put("视频多的时候稍等几秒", "With lots of videos it may take a few seconds");
@@ -772,6 +787,9 @@ final class L {
         m.put("选一个场景开始", "Pick a scene to start");
         m.put("选一个文件夹加进儿童片单", "Pick a folder to add to the kids playlists");
         m.put("选一个文件夹就多一张片单", "Each folder adds one playlist");
+    }
+
+    private static void fill6(Map<String, String> m) {
         m.put("选一个片单，再挑一集给下屏 B", "Pick a playlist, then an episode for Bottom B");
         m.put("选一部新片给下屏 B · 现在没在播 · 选好即开播 · 返回 = 取消", "Pick a new video for Bottom B · not playing now · starts on pick · Back = cancel");
         m.put("选内部存储或 TF 卡，进到片子的文件夹点右上「＋存为列表」", "Pick Internal storage or the TF card, open the video's folder and tap “＋Save list” at top-right");
@@ -787,14 +805,12 @@ final class L {
         m.put("重命名文件夹片单", "Rename folder list");
         m.put("键位与操作说明", "Keys & controls guide");
         m.put("长按 ↑ / ↓", "Hold ↑ / ↓");
-    }
-
-    private static void fill6(Map<String, String> m) {
         m.put("随机一集", "Random");
         m.put("静帧预览", "Still preview");
         m.put("面板开着：先收面板回全屏；再按 B 退出双屏（下屏 B 停下，上屏 A 继续）→ 回单屏控制台；不记「上次」，下次「双屏同放」重新挑", "With the panel open: collapse it to full screen first; then press B to exit dual (Bottom B stops, Top A continues) → back to single console; the “last” pick is not remembered, choose again next “Play both”");
         m.put("面板第 5 排最右（和单屏控制台的同名键）：整页键位说明叠在 B 画面上方，下面两路都不停；A / B 关掉就回原画面", "Far right of panel row 5 (same key as the single console): the full key guide overlays B's picture while both streams keep running; A / B closes it and returns");
         m.put("面板里并排三张卡片（亮度 / 上屏音量 / 下屏音量）：手指拖 / 点；或按方向键落到滑条上，再用 ← → 每档 ±5%", "Three cards side by side in the panel (brightness / top volume / bottom volume): drag or tap; or move the D-pad onto a slider and use ← → for ±5 percent per step");
+        m.put("面板里并排三张卡片（亮度 / 上屏音量 / 下屏音量）：手指拖 / 点；或按方向键落到滑条上，再用 ← → 调（音量 ±1%，亮度 ±5%）", "Three cards side by side in the panel (brightness / top volume / bottom volume): drag or tap with a finger; or move onto a slider with the D-pad and adjust with ← → (volume ±1%, brightness ±5%)");
         m.put("面板里并排两张卡片：手指拖 / 点；或按方向键落到滑条上，再用 ← → 每档 ±5%", "Two cards side by side in the panel: drag / tap with a finger; or move focus to a slider with the D-pad, then ← → steps ±5%");
         m.put("音源：", "Audio: ");
         m.put("音源：上屏 A（进了双源才能切）", "Audio: Top A (switchable only in dual mode)");

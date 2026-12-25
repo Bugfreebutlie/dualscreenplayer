@@ -530,6 +530,20 @@ public class PlayerController {
         }
     }
 
+    /** v2.00：后台暂停后回到前台接着放（只恢复、不切换；hold / 没 prepared 时安全忽略）。 */
+    public void resume() {
+        if (hold) return;
+        if (player == null || !prepared) return;
+        try {
+            if (!player.isPlaying()) {
+                player.start();
+                applySpeed();
+                if (callback != null) callback.onPlayingChanged(true);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public void toggle() {
         if (hold) return;
         if (player == null || !prepared) return;

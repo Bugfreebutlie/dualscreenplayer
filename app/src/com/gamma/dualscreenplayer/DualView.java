@@ -40,7 +40,7 @@ import android.widget.TextView;
  *
  * 面板有 12 秒无操作自动收起（拖动进度条/滑条期间不计时）；快捷条按住期间也不会淡出。
  *
- * 手柄：快捷条/面板收起时 A = 播放/暂停、←→ / L1·R1 = ±10s、↑↓ = 上/下一集、L2/R2 = ±60s、
+ * 手柄：快捷条/面板收起时 A = 播放/暂停、←→ / L1·R1 = ±10s、↑↓ = 上/下一集、L2/R2 = 上/下一集、
  *       Y = 上下对调、X = 换下屏片、R3 = 切作用屏、MENU/START = 开面板；
  *       面板展开时方向键在面板里移落点、A 执行。
  */
@@ -94,6 +94,9 @@ public class DualView extends FrameLayout {
 
         /** 面板里的「下屏 B 音量」滑条：目标百分比 0..100。 */
         void onVolumeBotSet(int pct);
+
+        /** v2.00：后台播放开关（和单屏控制台同一份偏好）。 */
+        void onBgPlayToggle();
     }
 
     private final Listener listener;
@@ -128,6 +131,7 @@ public class DualView extends FrameLayout {
     private Button stopBtn;
     private Button restartBtn;
     private Button speedBtn;
+    private Button bgBtn;
     private Button subBtn;
     private Button helpBtn;
     /** 画面左上角常显的「按键作用屏」胶囊：全屏看片时也能一眼看到、点一下就能切。 */
@@ -768,7 +772,7 @@ public class DualView extends FrameLayout {
         gadgetRow.addView(brightSlider, bLp);
 
         // v1.97：上屏 A / 下屏 B 音量分开两条，各自只改对应那一路的 App 增益
-        volTopSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·上屏 A"), 0, 100, 5);
+        volTopSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·上屏 A"), 0, 100, 1);   // v2.00：1% 步进
         volTopSlider.setValue(100);
         volTopSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -786,7 +790,7 @@ public class DualView extends FrameLayout {
         vtLp.rightMargin = dp(4);
         gadgetRow.addView(volTopSlider, vtLp);
 
-        volBotSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·下屏 B"), 0, 100, 5);
+        volBotSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·下屏 B"), 0, 100, 1);   // v2.00：1% 步进
         volBotSlider.setValue(100);
         volBotSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -826,6 +830,11 @@ public class DualView extends FrameLayout {
             public void onClick(View v) { if (listener != null) listener.onPanelSubtitleToggle(); }
         });
         extra.addView(subBtn, lpW(1f, 0, 5));
+
+        bgBtn = btn(L.t("后台播放·关"), 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
+            public void onClick(View v) { if (listener != null) listener.onBgPlayToggle(); }
+        });
+        extra.addView(bgBtn, lpW(1.12f, 0, 5));
 
         helpBtn = btn(L.t("☰ 说明"), 12.5f, Ui.BTN_SOFT, 18f, new OnClickListener() {
             public void onClick(View v) { if (listener != null) listener.onHelp(); }
@@ -905,6 +914,7 @@ public class DualView extends FrameLayout {
         rExtra.add(new Nav(restartBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
         rExtra.add(new Nav(speedBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
         rExtra.add(new Nav(subBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
+        rExtra.add(new Nav(bgBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
         rExtra.add(new Nav(helpBtn, Ui.BTN_SOFT, 18f, Nav.K_BTN));
         java.util.List<Nav> rFoot = newRow();
         rFoot.add(new Nav(swapBtn, Ui.BTN, 18f, Nav.K_BTN));
@@ -1072,6 +1082,11 @@ public class DualView extends FrameLayout {
         String label = t + L.t("× 倍速");
         if (speedBtn != null) speedBtn.setText(label);
         if (quickSpeed != null) quickSpeed.setText(label);
+    }
+
+    /** v2.00：后台播放开关按钮文字（开 / 关）。 */
+    public void setBgPlay(boolean on) {
+        if (bgBtn != null) bgBtn.setText(on ? L.t("后台播放·开") : L.t("后台播放·关"));
     }
 
     /** 字幕按钮状态（与单屏控制台一致）：无文件 / 开 / 关。 */

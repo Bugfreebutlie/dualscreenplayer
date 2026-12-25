@@ -1,0 +1,87 @@
+双览播放器 v2.01（versionCode 104）修复 + 测试记录
+（含 v2.00 / versionCode 103 的改动；v2.00 为中间包，v2.01 在其上修复「从下屏桌面启动卡死循环」）
+日期：2026-12-25
+APK：
+  release/双览播放器-v2.01.apk（md5 27871d8f1b73cb79568188b29f9f1411，939,938 字节）
+  release/双览播放器-v2.00.apk（md5 85dea89da8b7bdd3ebc3d0cfbb0fceb7，939,938 字节，已被 v2.01 取代）
+
+【问题来源：群友实测反馈（视频 1/2/4 + 截图 3 + 文字）】
+1. 「从前台返回后台之后还会继续播放视频声音，并且声音会突然变小，建议加一个后台播放视频的开关。」
+2. 「希望 app 能够单独调整音量，音量键依旧调整系统音量，实现更细致的音量调节（现在 app 内的最低几级的音量太大了），类似手机系统里面那种。」
+3. 「列表界面选中光标亮的位置和预览亮的位置错开了。」
+4. 「把视频播放界面中的 L2/R2 改成上下集切换（Duo 是线性扳机）。」
+5. 「在单屏播放的时候，R3 建议改成 播放/暂停，需要你评估一下是否合适不要直接改。」——按要求只评估，未改代码。
+6. 「在 app 内打开 RP 控制中心之后，下屏的音量控制的居然是上屏，并且是独立音量调节的，与 app 里面的音量调节互不干扰，间接实现了每级音量更细致的调节。」
+
+====================================================================
+【v2.00（vc103）改动】
+====================================================================
+
+1. 后台播放开关（对应反馈 1，默认关）
+- 新增偏好 `bg_play`（默认 false）。控制台 dualRow 与双源面板 extra 行各新增一颗按钮「后台播放·关 / 后台播放·开」（ControlView / DualView 的 bgBtn + setBgPlay，Listener.onBgPlayToggle），切换时 Toast 说明并持久化。
+- 关：播放中 onStop（按 HOME / 切到别的应用 / 熄屏）且非搬屏时 pauseForBackground()：A 路 player.pause()、B 路 second.pause()，记 pausedForBg；回前台 onStart → resumeFromBackground()：PlayerController.resume() / SecondPlayer.resume() 从原位置继续。
+- 开：onStop 不停播、也不还原系统音量，后台继续出声；回前台保持播放。
+- 根因补充：此前没有后台策略，退后台仍 stop 不暂停；而旧逻辑退后台会把系统 STREAM_MUSIC 写回（按 App 档位换算），同时 MediaPlayer 增益远小于 1，所以听感「继续播但声音突然变小」。
+
+2. 音量模型重做（对应反馈 2、6）
+- 两套独立相乘：
+  ① 系统 STREAM_MUSIC 总音量（15 档）：进 App（onStart → onVolEnterForeground）临时顶满；退后台/退出（onStop → onVolLeaveForeground）按当前 App 档位线性写回；期间识别外部改动（`volSetByUs` 记录我们最后写入的档位，读回 cur != volSetByUs 即视为用户用 RP 控制中心 / 系统音量面板改过总音量）→ 以外部值为新基准，不再覆盖、不还原。
+  ② App 增益：AudioRouting.topPct / botPct（0..100%，持久化 vol_top / vol_bot）。新增静态 `loudnessGain(pct) = (pct/100)^2` 平方曲线（`apply()` 中 a *= loudnessGain(topPct)、b *= loudnessGain(botPct)），低档明显更轻（50%≈0.25、20%≈0.04）。
+- 滑条：ControlView / DualView 的 volTopSlider / volBotSlider 步进 5% → 1%（亮度仍 5%）。滑条只改对应那一路 App 增益，不再触碰系统总音量（删除 ensureSystemMediaVolumeMax）。
+- 音量键：固件拦截 VOLUME_UP/DOWN 发广播，App 继续接管（dispatchKeyEvent → onHardwareVolumeKey ±1）。步长改为固定 5%（20 档），上下两路对齐；静音下按 + 先 unmute()。不再写系统音量。
+- 修复「RP 控制中心调的总音量被 App 反复顶满/覆盖」：控制中心/系统面板调的就是 STREAM_MUSIC，现在 App 只在进前台顶一次、退后台写回一次，外部改过就保留用户值，两者可叠加（总音量 × App 增益）实现更细音量。
+
+3. 列表光标与预览错位（对应反馈 3）
+- 根因：① 原「▶ 正在播放」圆章画在光标卡上，光标蓝框与正在播放是两回事；② MainActivity 回片单刷新（setEpisodes）每次 rebuildFiltered(true) 把 gridFocus 重置为 0。
+- ShelfView：新增 nowPath；setNowPlaying(title, path) 取代仅标题；focusPath(path)（回列表时定位正在播集）；focusNowInItems()（首次载入/签名变化时定位，保留光标）；setEpisodes 改 rebuildFiltered(false)，仅首次加载或同签名且首次加载才聚焦。
+- drawCard：按 nowPath 判断正在播卡，在卡片左上角单独画「▶ 正在播放」徽标（0xE62B2412 底、0xFFFFC857 描边、0xFFFFE2A6 字）；蓝框光标只跟 gridFocus。
+- 操作条左侧信息改为「预览 · <光标这一集>」；MainActivity.refreshShelf / onVideoInfo 传 setNowPlaying(playing ? nowTitle() : null, playing ? player.currentPath() : null)；onExit() 回片单后 focusPath(player.currentPath())。
+
+4. L2/R2 上下集（对应反馈 4）
+- 播放态：handleKey 双源面板与单屏控制台 BUTTON_L2 → dualPrev()/onPrev()、BUTTON_R2 → dualNext()/onNext()（原 dualSkip(∓60) / onSkip(∓60)）；handleMotion → trigSkip(dir) 同步改为上下集。L1/R1 仍 ±10 秒；列表态 L2/R2 仍回顶/跳底，选片态仍跳最前/最后。
+- HelpView c3/c4/c5/c6 文案、DualView 类注释同步，c3/c6 增加「后台播放」说明。
+
+5. 单屏 R3（对应反馈 5）：仅评估未改。单屏控制台可见时 BUTTON_THUMBR 确实空闲，但 R3 为右摇杆按下易误触，A/START/X 已覆盖播放控制；建议如要做只在「单屏控制台」生效并补帮助文案，等机主确认再动。
+
+====================================================================
+【v2.01（vc104）改动】
+====================================================================
+6. 修复「从小雕/下屏桌面启动双览，主界面卡在下屏并无限重起 BottomActivity」
+- 现象：从带独立桌面的副屏点图标启动，界面一直停在下屏；日志 START BottomActivity 每 ~2.2s 一次（共 353 次）、MainActivity Intent 带 on_top=true、SurfaceFlinger 连续 Out of order buffers（12815 行）。
+- 根因：relocateToTop() 用 new Intent(getIntent()) + EXTRA_ON_TOP=true + launchDisplayId=0 重发，系统把它并回原任务（singleTop），落点仍是下屏且 on_top 写进任务 Intent；下一实例见 on_top 直接 return；主界面占着副屏时 BottomActivity.pick() 只能选到同一块副屏 → 互相 onStop → 无限循环。
+- 修复：MainActivity.relocateToTop() 只认 getDisplay() 实际屏；先用 finishAndRemoveTask() 摘掉错误屏任务，250ms 后从 app context 用清理过的 Intent（removeExtra EXTRA_ON_TOP）显式 setLaunchDisplayId(DEFAULT_DISPLAY) 重建；加静态防抖（4 秒内最多 3 次）。BottomActivity.ensureRunning：主界面已在副屏时直接跳过，不再把下屏面板起到同一块屏。未新增文案，i18n 无需重跑。
+
+====================================================================
+【i18n】
+====================================================================
+- 新增 16 条英译写入 i18n/app_en_extra.json，`python i18n_tool.py gen app` 重生成 L.java：781 条（7 chunk）。
+- verify：src=781 dict=781 missing=4 extra=4（missing 为 v1.97 以前遗留），6 条 bad_fmt 为 `%` 后接中文/空格的误报。
+
+====================================================================
+【真机实测】
+====================================================================
+小雕 eca40338（Retroid Pocket Duo Lite / GammaOS，1920×1080 disp0 + 1280×960 disp1）
+- v2.00 默认（bg_play=off）：播放第 04 集 → state:started；按 HOME/切后台 → state:paused，系统 STREAM_MUSIC 由 15 写回 11（之前 App 内按过音量键，round(15×73%)≈11）；回前台 → state:started，系统 11→15。
+- 后台播放·开：HOME/切设置 → state:started、系统音量保持 15、无写回；回前台仍 started。
+- 音量键：连按 22 次不写系统音量（dumpsys audio 无 App 侧 setStreamVolume）；音量+/- 使上屏 A 档位按 5% 变化（截图「音量·上屏 A 84%」）。
+- 片单：播放第 03 集按 X 回片单 → 蓝框与「▶ 正在播放」徽标都在第 03 集，操作条「预览 · 第03集 测试片.mp4」，与上屏静帧一致；自动连播切集时徽标跟随。
+- L2(104) 上一集 / R2(105) 下一集生效。
+- v2.01：`am start --display 2 -n .../.MainActivity` 模拟副屏启动 → 日志 relocated to display 0；START BottomActivity=1、Out of order=0；焦点 MainActivity=disp0 / BottomActivity=disp2；上屏时间锁 + 下屏儿童守护面板正常，按 A 弹 PIN 键盘。常规上屏启动同样 BottomActivity=1、无报错。
+
+中雕 b339d9dd（Duo Lite Plus，原厂 Android 16，副屏 displayId=2）
+- 直接点下屏桌面的双览图标启动（v2.01 修复场景）：主界面落上屏 display 0、面板 display 2，START BottomActivity=1、Out of order=0，无循环重起。
+- 后台播放·关：切到系统设置 → MediaPlayer paused、系统音量 15 写回 2（round(15×11%)）；回 App → 顶满 15、从 0:49 继续播到片尾。
+- 后台播放·开：切设置 → 仍 started、系统 15、不写回；按钮文字/Toast 正常。
+- 音量键：App 增益 16%→21%→11%，两路对齐；系统总音量恒 15，无 App 写入。
+- 外部改总音量：`cmd audio set-volume 3 5`（speaker 15→5，模拟控制中心）→ 切后台保持 5 不覆盖；回 App 顶满 15；再退后台写回 5（volSetByUs 外部改动识别生效）。
+- 片单：播放第 04 集按 X 回片单 → 蓝框 +「▶ 正在播放」在第 04 集、「预览 · 第04集」，与上屏静帧一致。
+- L2/R2：R2 03→04、L2 04→03，一次一集。
+
+【设备收尾】
+- 小雕：App/双匣/设置已停，焦点回桌面；系统媒体音量还原 2/15；`svc power stayon false`。测试片 `/sdcard/Movies/TestA`、`/sdcard/aethersx2DATA` 8 集与片单保留验收。
+- 中雕：App/设置已停，焦点回上下屏桌面；系统媒体音量（speaker）还原 0；App 增益 16%/16%、后台播放·关。测试片 `/sdcard/Movies/TestA` 4 集与片单保留。
+
+【测试注意（记录备查）】
+- 中雕 `input keyevent 3`（HOME）只路由到聚焦的下屏 → 验证退后台用 `am start -a android.settings.SETTINGS`。
+- `cmd media_session volume --set N` 只写 default 设备组、不改当前 speaker；改当前设备音量用 `cmd audio set-volume 3 N`（`set-device-volume` 播放中会被 skip [device in use]）。
+- 小雕上屏 `screencap -d 4630947073007009410` 在播放过视频后偶发返回旧帧缓存，不是渲染 bug；重启 App 后抓图正常或看 `dumpsys activity top`。

@@ -453,6 +453,19 @@ public class SecondPlayer implements TextureView.SurfaceTextureListener {
         }
     }
 
+    /** v2.00：后台暂停后回到前台接着放（只恢复、不切换）。 */
+    public void resume() {
+        if (hold) return;
+        if (mp == null || !prepared) return;
+        try {
+            if (!mp.isPlaying()) {
+                mp.start();
+                applySpeed();
+                if (cb != null) cb.onBPlaying(true);
+            }
+        } catch (Exception ignored) {}
+    }
+
     public void toggle() {
         if (hold) return;
         if (mp == null || !prepared) return;

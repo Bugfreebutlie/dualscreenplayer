@@ -84,6 +84,9 @@ public class ControlView extends LinearLayout {
 
         /** 从头重播当前这一集（v1.88）。v1.96 改名：原 onRestart 与 Activity 生命周期撞名，会触发 SuperNotCalledException。 */
         void onRestartPlay();
+
+        /** v2.00：后台播放开关（开 = 退到后台继续出声；关 = 退后台自动暂停，回来接着放）。 */
+        void onBgPlayToggle();
     }
 
     private final Listener listener;
@@ -112,6 +115,7 @@ public class ControlView extends LinearLayout {
     private TileBtn speedBtn;      // v1.88 倍速
     private TileBtn subBtn;        // v1.88 外挂字幕开关
     private TileBtn restartBtn;    // v1.88 从头播放
+    private TileBtn bgBtn;         // v2.00 后台播放开关
     private TileBtn exitBtn;
     private TileBtn stopBtn;
     private TileBtn quitBtn;
@@ -364,7 +368,7 @@ public class ControlView extends LinearLayout {
         gadgetRow.addView(brightSlider, bLp);
 
         // v1.97：上屏 / 下屏音量分开两条，互不影响；机身音量键管系统总音量
-        volTopSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·上屏 A"), 0, 100, 5);
+        volTopSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·上屏 A"), 0, 100, 1);   // v2.00：1% 步进
         volTopSlider.setValue(100);
         volTopSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -380,7 +384,7 @@ public class ControlView extends LinearLayout {
         vtLp.rightMargin = dp(4);
         gadgetRow.addView(volTopSlider, vtLp);
 
-        volBotSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·下屏 B"), 0, 100, 5);
+        volBotSlider = new GadgetSlider(getContext(), SCALE, L.t("音量·下屏 B"), 0, 100, 1);   // v2.00：1% 步进
         volBotSlider.setValue(100);
         volBotSlider.setListener(new GadgetSlider.Listener() {
             public void onValueChanged(GadgetSlider s, int value) {
@@ -436,6 +440,14 @@ public class ControlView extends LinearLayout {
                     }
                 });
         dualRow.addView(dualBtn, weightLp(1.32f, 5, 5));
+
+        bgBtn = makeTile(TileBtn.ICON_NONE, L.t("后台播放·关"), "", 12.5f,
+                Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
+                    public void onClick(View v) {
+                        if (listener != null) listener.onBgPlayToggle();
+                    }
+                });
+        dualRow.addView(bgBtn, weightLp(1.16f, 5, 5));
 
         helpBtn = makeTile(TileBtn.ICON_NONE, L.t("☰ 说明"), "", 12f,
                 Ui.BTN_SOFT, 0xFF3C516E, 16f, new OnClickListener() {
@@ -532,6 +544,7 @@ public class ControlView extends LinearLayout {
             rowDual.add(new Nav(speedBtn, Nav.K_BTN));
             rowDual.add(new Nav(subBtn, Nav.K_BTN));
             rowDual.add(new Nav(dualBtn, Nav.K_BTN));
+            if (bgBtn != null) rowDual.add(new Nav(bgBtn, Nav.K_BTN));
             rowDual.add(new Nav(helpBtn, Nav.K_BTN));
         }
         rowExit.add(new Nav(exitBtn, Nav.K_BTN));
@@ -711,6 +724,11 @@ public class ControlView extends LinearLayout {
     }
 
     /** 外部状态变化时同步三条滑条卡片（亮度 5..100，上屏/下屏音量 0..100）。 */
+    /** v2.00：后台播放开关按钮文字（开 / 关）。 */
+    public void setBgPlay(boolean on) {
+        if (bgBtn != null) bgBtn.setLabel(on ? L.t("后台播放·开") : L.t("后台播放·关"), "");
+    }
+
     public void setGadgetValues(int brightPct, int volTopPct, int volBotPct) {
         int b = Math.max(5, Math.min(100, brightPct));
         int vt = Math.max(0, Math.min(100, volTopPct));

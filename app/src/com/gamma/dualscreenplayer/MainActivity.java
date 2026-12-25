@@ -72,6 +72,9 @@ public class MainActivity extends Activity
     };
 
     private boolean relocating;   // 正在把自己从下屏搬回上屏
+    /** v2.01：搬屏重开自己时的防抖（系统硬把界面丢回下屏时别无限重开）。 */
+    private static long lastRelocateAt;
+    private static int relocateTries;
 
     private FrameLayout container;
     private LinearLayout idle;
@@ -246,6 +249,7 @@ public class MainActivity extends Activity
     private static int volBaseSys = -1;        // 进前台时（顶满前）的系统媒体音量档
     private static boolean volTouched;          // 本次前台期间是否动过音量（滑条 / 音量键）
     private static boolean volLeftRestored;     // 本次退后台已还原过（防 onStop / onDestroy 重复写）
+    private static int volSetByUs = -1;         // v2.00：我们最后一次写入的系统媒体音量档（用来识别「控制中心 / 系统面板改过」）
     /** v1.96：副屏电量百分比定时刷新计数（watchTicker 每 5 秒刷一次）。 */
     private int battTick;
     /** 亮度百分比 5..100；-1 = 还没调过，跟随系统亮度（不覆盖）。这台机两屏在系统层绑定，改上屏窗口亮度即可同时控两屏。 */
@@ -253,6 +257,11 @@ public class MainActivity extends Activity
 
     /** v1.88：播放倍速（0.5~2.0，跨集沿用、记住上次选择）。 */
     private float playSpeed = 1f;
+
+    /* ---- v2.00：后台播放开关（默认关：退到后台自动暂停，回来接着放） ---- */
+    private boolean bgPlay;
+    /** 这次退后台是我们主动暂停的（onStart 回到前台时恢复播放）。 */
+    private boolean pausedForBg;
 
     /* ---- v1.88：片单内搜索（中文片名 / 拼音全拼 / 拼音首字母） ---- */
     private boolean searchOpen;
@@ -324,6 +333,7 @@ public class MainActivity extends Activity
         if (brightPct > 0) applyBrightness();   // 没调过就不覆盖，跟随系统亮度
         playSpeed = uiPref.getFloat("play_speed", 1f);
         if (playSpeed < 0.5f || playSpeed > 2.0f) playSpeed = 1f;
+        bgPlay = uiPref.getBoolean("bg_play", false);   // v2.00：后台继续播放，默认关
         // 儿童模式跨进程重启保持：上次开着就继续开着（孩子关不掉，退出必须家长密码）
         kidMode = KidMode.enabled(this);
         // 自愈：儿童态开着却没有家长密码（旧测试遗留/数据不完整）→ 直接退出，绝不把孩子和家长锁在里面
@@ -421,12 +431,16 @@ public class MainActivity extends Activity
         }
     }
 
-    /* ---- v1.97：上下屏独立音量 + 系统总音量 ----
-     * 机身音量键完全交给系统（调 STREAM_MUSIC 总音量）；面板上的两条音量滑条只改
-     * AudioRouting.topPct / botPct（各自 MediaPlayer 的软件增益），两路互不影响。
-     * 进 App 和拖滑条时把系统媒体音量顶到最大，保证任意一路拉到 100% 就是本机最大声
-     * （旧版 splitVolume 分支只改软件增益、从不抬系统音量，小雕/大雕都会出现「拉满不响、
-     * 退出 App 按机身键才变大」）。 */
+    /* ---- v2.00：音量模型（全部机型统一） ----
+     *   · 系统 STREAM_MUSIC = 机身「总音量」：进 App（onStart）临时顶满；RP 控制中心 / 系统音量面板
+     *     调它时两路一起变大变小，App 滑条 / 音量键操作不会再把系统总音量顶回去，退后台也不会
+     *     把用户刚用控制中心调的总音量盖掉（volSetByUs 识别「是不是我们写进去的」）。
+     *   · 上屏 A / 下屏 B 各一条 App 增益（0..100 响度%，平方曲线 → 线性幅度，低档才真的轻）：
+     *     只乘在各自 MediaPlayer 的 setVolume 上，单独调那一路，和控制中心的总音量互不干扰。
+     *   · 机身音量键被固件拦截，App 接管：20 档（每档 5%），同时把两路对齐到这一档；
+     *     之后拖某条滑条（1% 步进）只微调那一路，再按音量键两路又收回同一档。
+     *   · 退后台：后台播放关闭（默认）→ 暂停播放并还原系统媒体音量；开了后台播放 → 不停播、
+     *     也不还原系统媒体音量（否则「退后台声音突然变小」）。 */
 
     /* ---- v1.99：进前台记基准并顶满；退后台按「你刚设的档位」还原（没调过就还原进 App 前的值） ----
      * v1.98 的做法是进 App / 拖滑条 / 音量键时把 STREAM_MUSIC 顶满后就不管了：用户在 App 里把音量调小，
@@ -449,6 +463,10 @@ public class MainActivity extends Activity
             if (volBaseSys < 0 || volLeftRestored) {
                 volBaseSys = Math.max(0, Math.min(max, cur));
                 volTouched = false;
+            } else if (volSetByUs >= 0 && cur != volSetByUs) {
+                // v2.00：退后台 / 后台播放期间用户用 RP 控制中心或系统音量面板改过总音量 → 认它为新基准
+                volBaseSys = Math.max(0, Math.min(max, cur));
+                volTouched = false;
             }
             volLeftRestored = false;
             if (cur < max) {
@@ -461,6 +479,7 @@ public class MainActivity extends Activity
                         + " (base=" + volBaseSys + ", pct " + AudioRouting.topPct + "/" + AudioRouting.botPct
                         + ", mode=" + AudioRouting.name() + ")");
             }
+            volSetByUs = max;
         } catch (Throwable t) {
             android.util.Log.w("DualPlayer", "vol enter failed: " + t);
         }
@@ -487,6 +506,16 @@ public class MainActivity extends Activity
             int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
             if (max <= 0) return;
             int cur = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+            if (volSetByUs >= 0 && cur != volSetByUs) {
+                // v2.00：前台期间用户用 RP 控制中心 / 系统音量面板改过总音量（两路一起变小或变大）→
+                // 以用户改的为准，不再按 App 档位把它盖回去
+                volBaseSys = Math.max(0, Math.min(max, cur));
+                volSetByUs = cur;
+                volTouched = false;
+                android.util.Log.i("DualPlayer", "vol leave(" + why + "): external master " + cur + " kept"
+                        + " (base=" + volBaseSys + ")");
+                return;
+            }
             int want;
             if (volTouched) {
                 want = Math.round(max * volEffectivePct() / 100f);
@@ -497,26 +526,12 @@ public class MainActivity extends Activity
             }
             want = Math.max(0, Math.min(max, want));
             if (cur != want) audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, want, 0);
+            volSetByUs = want;
             android.util.Log.i("DualPlayer", "vol leave(" + why + "): system " + cur + " -> " + want
                     + " (touched=" + volTouched + ", eff=" + volEffectivePct() + "%, top=" + AudioRouting.topPct
                     + ", bot=" + AudioRouting.botPct + ", mode=" + AudioRouting.name() + ")");
         } catch (Throwable t) {
             android.util.Log.w("DualPlayer", "vol leave failed: " + t);
-        }
-    }
-
-    /** 系统媒体音量顶到最大（不带系统音量面板）。 */
-    private void ensureSystemMediaVolumeMax(String why) {
-        if (audioManager == null) return;
-        try {
-            int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
-            int cur = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
-            if (max > 0 && cur < max) {
-                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, max, 0);
-                android.util.Log.i("DualPlayer", "system media volume " + cur + " -> " + max + " (" + why + ")");
-            }
-        } catch (Throwable t) {
-            android.util.Log.w("DualPlayer", "ensureSystemMediaVolumeMax failed: " + t);
         }
     }
 
@@ -532,8 +547,8 @@ public class MainActivity extends Activity
     private void setScreenVolumePct(int side, int pct) {
         pct = AudioRouting.clampPct(pct);
         volTouched = true;   // v1.99：退后台时按当前档位写回系统媒体音量
-        // 滑条代表该屏的绝对输出档位：先把系统总音量顶满，100% 才是真满格
-        ensureSystemMediaVolumeMax("slider-" + (side == 0 ? "top" : "bot"));
+        // v2.00：拖滑条不再把系统总音量顶回去 —— 只剩 onStart 顶一次；控制中心 / 系统面板
+        // 把总音量调小后，这里只改这一路 App 增益，两者互不覆盖（总音量 × App 增益 = 更细的档位）
         if (side == 0) AudioRouting.topPct = pct;
         else AudioRouting.botPct = pct;
         AudioRouting.apply();
@@ -560,15 +575,8 @@ public class MainActivity extends Activity
         volTouched = true;   // v1.99：退后台时按当前档位写回系统媒体音量
         // v1.99：全部静音时按「音量 +」先退出静音（否则只改 pct、模式仍是静音 → 按了没声音）
         if (dir > 0 && AudioRouting.mode == AudioRouting.MODE_MUTE) AudioRouting.unmute();
-        ensureSystemMediaVolumeMax("volkey");
-        int max = 15;
-        if (audioManager != null) {
-            try {
-                max = Math.max(1, audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
-            } catch (Throwable ignored) {
-            }
-        }
-        int step = Math.max(1, Math.round(100f / max));
+        // v2.00：20 档（每档 5%，两路一起对齐）；配合平方音量曲线，低档更轻、档间更细
+        int step = 5;
         int base;
         if (AudioRouting.mode == AudioRouting.MODE_B) base = AudioRouting.botPct;
         else if (AudioRouting.mode == AudioRouting.MODE_BOTH)
@@ -598,32 +606,58 @@ public class MainActivity extends Activity
     }
 
 
-    /** 把自己搬回上屏（display 0）。从下屏启动时系统会把 Activity 放到下屏，必须纠正。 */
+    /**
+     * 把自己搬回上屏（display 0）。从下屏启动时系统会把 Activity 放到下屏，必须纠正。
+     *
+     * v2.01 修「从下屏桌面/应用列表启动后卡死在 display 2」：
+     * 旧做法是带着 EXTRA_ON_TOP + NEW_TASK|MULTIPLE_TASK 再 startActivity 一次；结果系统把这次启动
+     * 并回了同一个任务（LAUNCH_SINGLE_TOP），落点仍是下屏，还把 on_top 写进了任务 Intent。
+     * 此后这个实例的 relocateToTop() 一看到 on_top 就直接放弃 → 主界面永远留在 display 2：
+     * 下屏被主界面占着，BottomActivity 每次被拉起到同一块屏 → 主界面 onStop 又把它 stop 掉 →
+     * 无限循环（logcat 里 BottomActivity 每 2.2 秒 START 一次，SurfaceFlinger 刷 Out of order buffers）。
+     * 新做法：先把错误屏上的任务整块摘掉（finishAndRemoveTask），隔一小会儿从 app 上下文重建一个
+     * 干净任务并显式 launchDisplayId=0；on_top 不再作为「已在上屏」的判据（只认实际 getDisplay()）。
+     */
     private boolean relocateToTop() {
         android.view.Display d = getDisplay();
         if (d == null || d.getDisplayId() == android.view.Display.DEFAULT_DISPLAY) return false;
-        if (getIntent().getBooleanExtra(EXTRA_ON_TOP, false)) return false;
-        Intent i = new Intent(getIntent());
-        i.setClass(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-        i.putExtra(EXTRA_ON_TOP, true);
-        try {
-            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-            o.setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY);
-            startActivity(i, o.toBundle());
-            android.util.Log.i("DualPlayer", "relocated to display 0 (was " + d.getDisplayId() + ")");
-        } catch (Throwable t) {
-            android.util.Log.w("DualPlayer", "relocate failed: " + t);
-            return false;
+        if (relocating) return false;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastRelocateAt < 4000) {
+            if (++relocateTries > 3) {
+                android.util.Log.w("DualPlayer", "relocate give up: still on display " + d.getDisplayId()
+                        + " after " + relocateTries + " tries");
+                return false;
+            }
+        } else {
+            relocateTries = 1;
         }
-        // 等新实例在上屏起来之后再关掉自己，否则会把还没落地的任务一起带走
+        lastRelocateAt = now;
         relocating = true;
+        final int fromDisp = d.getDisplayId();
+        final Intent i = new Intent(getIntent());
+        i.setClass(this, MainActivity.class);
+        i.removeExtra(EXTRA_ON_TOP);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        final android.os.Bundle opts = android.app.ActivityOptions.makeBasic()
+                .setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle();
+        final android.content.Context app = getApplicationContext();
+        try {
+            finishAndRemoveTask();   // 先摘掉下屏上的任务，否则新启动还会被并回这里
+        } catch (Throwable t) {
+            finish();
+        }
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
             public void run() {
-                finish();
+                try {
+                    app.startActivity(i, opts);
+                    android.util.Log.i("DualPlayer", "relocated to display 0 (was " + fromDisp + ")");
+                } catch (Throwable t) {
+                    android.util.Log.w("DualPlayer", "relocate failed: " + t);
+                }
             }
-        }, 700);
+        }, 250);
         return true;
     }
 
@@ -799,11 +833,38 @@ public class MainActivity extends Activity
 
     // ---------------- 生命周期 ----------------
 
+    /** v2.00：后台播放关闭（默认）时，退到后台先暂停两路；回来 onStart 的 resumeFromBackground 接着放。 */
+    private void pauseForBackground() {
+        boolean any = false;
+        if (player != null && player.isPlayingRaw()) {
+            player.pause();
+            any = true;
+        }
+        if (dualMode && second != null && second.isPlayingRaw()) {
+            second.pause();
+            any = true;
+        }
+        if (any) {
+            pausedForBg = true;
+            android.util.Log.i("DualPlayer", "bg play off: paused in background");
+        }
+    }
+
+    /** v2.00：回到前台，把刚才因退后台暂停的两路接着放。 */
+    private void resumeFromBackground() {
+        if (!pausedForBg) return;
+        pausedForBg = false;
+        if (player != null) player.resume();
+        if (dualMode && second != null) second.resume();
+        android.util.Log.i("DualPlayer", "bg play off: resumed in foreground");
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
         if (relocating) return;   // 这个实例马上要关掉，别再去上下屏的面板（否则留下孤儿任务）
         onVolEnterForeground();   // v1.99：记基准并顶满系统媒体音量（退后台 onStop 还原）
+        resumeFromBackground();   // v2.00：后台播放关闭时退后台会自动暂停，这里接着放
         // 先登记成「双屏应用」，否则 nano 会自己盖住下屏并抢走下屏触摸
         Nano.claimBottom(getPackageName());
         BottomActivity.ensureRunning(this);
@@ -898,7 +959,14 @@ public class MainActivity extends Activity
         ui.removeCallbacks(placementCheck);
         // 正在搬家的旧实例不能去关面板：此时静态 instance 已经指向新实例了
         if (!relocating) {
-            onVolLeaveForeground("onStop");   // v1.99：退后台 / 退到别的应用时把系统媒体音量还原
+            // v2.00：后台播放开关（默认关）—— 关：退到后台自动暂停两路（回来 onStart 接着放）；
+            //        开：不停播，系统媒体音量也保持不动（不写回，避免切到后台声音突然变小）
+            if (playing && !bgPlay) pauseForBackground();
+            if (bgPlay && playing) {
+                android.util.Log.i("DualPlayer", "bg play: keep audio in background (mode=" + AudioRouting.name() + ")");
+            } else {
+                onVolLeaveForeground("onStop");   // v1.99：退后台 / 退到别的应用时把系统媒体音量还原
+            }
             // 先明确告诉 Nano「主界面退场了」，看门狗会在 2 秒后无条件把覆盖层还回去。
             // 不能只靠 watchStop：下屏 Activity 被系统直接销毁时它不会被调用，
             // LIVE 永远清不干净，覆盖层就一直停在 0 = 整屏全黑。
@@ -934,6 +1002,8 @@ public class MainActivity extends Activity
             android.util.Log.w("DualPlayer", "main activity drifted to display "
                     + d.getDisplayId() + " -> back to 0");
             if (relocateToTop()) return;
+        } else {
+            relocateTries = 0;   // v2.01：已经在上屏，搬屏重试计数归零
         }
         BottomActivity b = BottomActivity.instance;
         if (b == null) {
@@ -1003,7 +1073,7 @@ public class MainActivity extends Activity
         return super.dispatchKeyEvent(e);
     }
 
-    /** 手柄扳机如果被固件报成模拟轴，走这里（效果同 L2/R2 键）。 */
+    /** 手柄扳机如果被固件报成模拟轴，走这里（效果同 L2/R2 键：播放中上一集/下一集）。 */
     @Override
     public boolean dispatchGenericMotionEvent(android.view.MotionEvent ev) {
         if (handleMotion(ev)) return true;
@@ -1494,7 +1564,7 @@ public class MainActivity extends Activity
             if (dualView != null && repeatCount == 0) dualView.keepPanel();
             // 面板展开时：方向键/确认键先交给面板做「移落点 → A 执行」，
             // 否则在面板里按方向键只会快进快退，永远选不到按钮（用户反馈就是这个）。
-            // 此时快进/快退改用 L1/R1 / L2/R2，或者把落点移到进度条上用左右微调。
+            // 此时快进/快退用 L1/R1，或者把落点移到进度条上用左右微调。
             if (dualView != null && dualView.isPanelOpen()) {
                 switch (keyCode) {
                     case KeyEvent.KEYCODE_DPAD_UP:
@@ -1532,11 +1602,11 @@ public class MainActivity extends Activity
                 case KeyEvent.KEYCODE_BUTTON_L2:
                     lastL2KeyAt = android.os.SystemClock.uptimeMillis();
                     if (dup(keyCode, repeatCount)) return true;
-                    dualSkip(-60); return true;
+                    dualPrev(); return true;   // v2.00：播放中 L2/R2 = 上一集 / 下一集
                 case KeyEvent.KEYCODE_BUTTON_R2:
                     lastR2KeyAt = android.os.SystemClock.uptimeMillis();
                     if (dup(keyCode, repeatCount)) return true;
-                    dualSkip(60); return true;
+                    dualNext(); return true;
                 case KeyEvent.KEYCODE_DPAD_UP:
                 case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
                     if (dup(keyCode, repeatCount)) return true;
@@ -1624,15 +1694,15 @@ public class MainActivity extends Activity
                 case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
                     if (dup(keyCode, repeatCount)) return true;
                     onSkip(10); return true;
-                // 扳机：一大步 60 秒（kl 里 L2/R2 是数字键；报成轴的情况见 dispatchGenericMotionEvent）
+                // v2.00：播放中扳机 = 上一集 / 下一集（kl 里 L2/R2 是数字键；报成轴的情况见 dispatchGenericMotionEvent）
                 case KeyEvent.KEYCODE_BUTTON_L2:
                     lastL2KeyAt = android.os.SystemClock.uptimeMillis();
                     if (dup(keyCode, repeatCount)) return true;
-                    onSkip(-60); return true;
+                    onPrev(); return true;
                 case KeyEvent.KEYCODE_BUTTON_R2:
                     lastR2KeyAt = android.os.SystemClock.uptimeMillis();
                     if (dup(keyCode, repeatCount)) return true;
-                    onSkip(60); return true;
+                    onNext(); return true;
                 // 菜单键：进入「双屏同放」（选片台，给下屏挑一部，选好即开播）
                 case KeyEvent.KEYCODE_MENU:
                 case KeyEvent.KEYCODE_BUTTON_START:
@@ -1798,7 +1868,7 @@ public class MainActivity extends Activity
 
     /**
      * 扳机兜底：有些固件把 L2/R2 报成模拟轴（AXIS_LTRIGGER / AXIS_BRAKE）而不是按键。
-     * 这里做「按下沿」检测，效果和 BUTTON_L2/R2 一样（±60 秒）；如果同一时刻已经收到过
+     * 这里做「按下沿」检测，效果和 BUTTON_L2/R2 一样（v2.00：播放中上一集/下一集）；如果同一时刻已经收到过
      * 对应的按键事件（300ms 内），就跳过，避免一次扣扳机快进两次。
      */
     public boolean handleMotion(android.view.MotionEvent ev) {
@@ -1831,11 +1901,11 @@ public class MainActivity extends Activity
 
     private void trigSkip(int dir) {
         if (dualMode && !bPickMode) {
-            dualSkip(dir * 60);
+            if (dir < 0) dualPrev(); else dualNext();   // v2.00：播放中 = 上一集 / 下一集
             return;
         }
         if (playing && showCtl) {
-            onSkip(dir * 60);
+            if (dir < 0) onPrev(); else onNext();       // v2.00：播放中 = 上一集 / 下一集
             return;
         }
         // 列表页 / 选片页：有些固件把 L2/R2 报成模拟轴（见 handleMotion），这里同样让它们
@@ -2136,6 +2206,7 @@ public class MainActivity extends Activity
             if (dualView != null) {
                 // 双源面板里的亮度/上屏/下屏音量滑条按当前真实值落位（和单屏控制台同一份数据）
                 dualView.setGadgetValues(currentBrightPct(), volumeTopPct(), volumeBotPct());
+                dualView.setBgPlay(bgPlay);
                 dualView.refreshBattery();
             }
             applyTarget();
@@ -2166,6 +2237,7 @@ public class MainActivity extends Activity
             // 儿童模式顶部常显「第 k / N 集」；普通模式用默认标签「正在播放 · 上屏 A」。
             controls.setNotice(kidMode ? dualStateLine() : null);
             controls.setGadgetValues(currentBrightPct(), volumeTopPct(), volumeBotPct());
+            controls.setBgPlay(bgPlay);
             controls.refreshBattery();
             if (player != null) {
                 String cp = player.currentPath();
@@ -3548,7 +3620,8 @@ public class MainActivity extends Activity
         shelf.setPlaylists(ps, idx);
         shelf.setKidMode(page == PAGE_KID);
         if (page == PAGE_KID) shelf.setKidChip(kidLimitChip());
-        shelf.setNowTitle(playing ? nowTitle() : null);
+        shelf.setNowPlaying(playing ? nowTitle() : null,
+                playing && player != null ? player.currentPath() : null);
         shelf.refreshSeen();   // v1.98：回到片单时刷新「已看」标记 / 未看完的进度条
         WatchProgress.Entry rp = WatchProgress.latest(MainActivity.this);
         String rl = "";
@@ -5945,6 +6018,17 @@ public class MainActivity extends Activity
 
     // ---------------- ControlView.Listener ----------------
 
+    /** v2.00：控制台 / 双源面板的「后台播放」开关（默认关）。开 = 退到后台继续出声；关 = 退后台自动暂停。 */
+    public void onBgPlayToggle() {
+        bgPlay = !bgPlay;
+        getSharedPreferences(PREF_UI, MODE_PRIVATE).edit().putBoolean("bg_play", bgPlay).apply();
+        if (controls != null) controls.setBgPlay(bgPlay);
+        if (dualView != null) dualView.setBgPlay(bgPlay);
+        toast(L.t(bgPlay ? "后台播放：开 · 退到桌面 / 别的应用也继续出声"
+                : "后台播放：关 · 退到后台自动暂停，回来接着放"));
+        android.util.Log.i("DualPlayer", "bg play -> " + bgPlay);
+    }
+
     public void onPlayPause() {
         if (player != null) player.toggle();
     }
@@ -5979,6 +6063,8 @@ public class MainActivity extends Activity
         if (!playing) return;
         showCtl = false;
         renderBottom(0);
+        // v2.00：回片单时光标落到正在播的这一集（新起的片单视图默认焦点是第 1 集，会和正在播的错开）
+        if (shelf != null && player != null) shelf.focusPath(player.currentPath());
     }
 
     public void onStopPlay() {
@@ -6997,7 +7083,8 @@ public class MainActivity extends Activity
         if (screen != null) screen.setNowPlaying(title);
         // v1.98：儿童片单上方的「正在播放」条：自动切下一集时也同步刷新标题 / 已看标记
         if (shelf != null && (page == PAGE_KID || page == PAGE_HOME)) {
-            shelf.setNowTitle(playing ? nowTitle() : null);
+            shelf.setNowPlaying(playing ? nowTitle() : null,
+                    playing && player != null ? player.currentPath() : null);
             shelf.refreshSeen();
         }
         if (dualMode && dualTarget == 0 && dualView != null) {
