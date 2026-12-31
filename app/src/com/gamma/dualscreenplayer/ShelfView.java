@@ -159,7 +159,7 @@ public class ShelfView extends View {
     private final Path clip = new Path();
     private final Matrix mx = new Matrix();
 
-    private final RectF[] topRects = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] topRects = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
     private final RectF setRect = new RectF();     // 儿童模式右下「R2 家长设置」
     private final RectF nowBarRect = new RectF();  // v1.98：儿童模式「正在播放 / 回播放台」条
 
@@ -599,11 +599,11 @@ public class ShelfView extends View {
         invalidate();
     }
 
-    /** 顶栏按钮文字（左 → 右）。多选时只留「全选 / 完成」。 */
+    /** 顶栏按钮文字（左 → 右）。多选时只留「全选 / 完成」。v2.03：最右加「⋯ 更多」（儿童守护 / 家长设置 / 退出软件）。 */
     public String[] topLabels() {
         if (kidMode) return new String[0];
         if (selMode) return new String[]{L.t("全选"), L.t("完成")};
-        return new String[]{L.t("存储"), L.t("☑ 多选"), L.t("🔍 搜索"), L.t("说明"), L.t("＋ 新建")};
+        return new String[]{L.t("存储"), L.t("☑ 多选"), L.t("🔍 搜索"), L.t("说明"), L.t("＋ 新建"), L.t("⋯ 更多")};
     }
 
     /** 按下当前顶栏落点（MENU / START / Y 用）。 */
@@ -1572,7 +1572,7 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText(ellipsize(sub, w - x - dp(330)), x, top + dp(43), tp);
+        canvas.drawText(ellipsize(sub, w - x - dp(398)), x, top + dp(43), tp);
 
         // 右上上下文按钮：存储 / ☑ 多选 / 说明 / ＋ 新建（多选态换成 全选 / 完成）
         String[] labels = topLabels();
@@ -1584,24 +1584,24 @@ public class ShelfView extends View {
         int tf = labels.length == 0 ? 0 : Math.max(0, Math.min(topFocus, labels.length - 1));
         for (int i = labels.length - 1; i >= 0; i--) {
             float tw = tp.measureText(labels[i]);
-            float cw = tw + dp(24);
+            float cw = tw + dp(19);
             r.set(right - cw, cy, right, cy + ch);
             topRects[i].set(r);
             boolean focus = area == AREA_TOP && tf == i;
             String lb = labels[i];
-            boolean primary = L.t("＋ 新建").equals(lb) || L.t("完成").equals(lb);
-            boolean multi = L.t("☑ 多选").equals(lb) || L.t("全选").equals(lb);
-            p.setColor(primary ? 0xFF2C4763 : (multi ? 0xFF2A3F58 : 0xFF243247));
+            // v2.04：顶栏只有光标所在的那一颗发亮。以前「＋ 新建」「☑ 多选」不管有没有焦点
+            // 都画亮蓝描边 + 亮字，加上真正的焦点就同时亮 2~3 颗（用户报的「多重选定亮光」）。
+            p.setColor(focus ? 0xFF2C4763 : 0xFF243247);
             canvas.drawRoundRect(r, ch / 2, ch / 2, p);
-            p.setColor(focus ? Theme.ACCENT : (primary ? 0xFF4A729F : (multi ? 0xFF4E6D93 : 0xFF3E5068)));
+            p.setColor(focus ? Theme.ACCENT : 0xFF3E5068);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(focus ? dp(2) : dp(1.1f));
             canvas.drawRoundRect(r, ch / 2, ch / 2, p);
             p.setStyle(Paint.Style.FILL);
-            tp.setColor(focus ? Theme.ACCENT_TXT : (primary || multi ? Theme.ACCENT_TXT : 0xFFC5D3E6));
+            tp.setColor(focus ? Theme.ACCENT_TXT : 0xFFC5D3E6);
             Paint.FontMetrics fm = tp.getFontMetrics();
-            canvas.drawText(lb, r.left + dp(12), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
-            right = r.left - dp(6);
+            canvas.drawText(lb, r.left + dp(9.5f), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
+            right = r.left - dp(5);
         }
         // 清掉这一帧没用到的旧矩形（避免隐藏按钮的旧命中区残留）
         for (int i = labels.length; i < topRects.length; i++) topRects[i].setEmpty();
@@ -1807,27 +1807,30 @@ public class ShelfView extends View {
                 // 「＋ 添加文件夹片单」
                 p.setColor(0x00000000);
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
-                p.setColor(focused ? Theme.ACCENT : 0xFF3B5A80);
+                p.setColor(focused ? Theme.ACCENT : 0xFF3B5580);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(focused ? dp(2) : dp(1.2f));
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
                 p.setStyle(Paint.Style.FILL);
                 tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 tp.setTextSize(dp(12));
-                tp.setColor(Theme.ACCENT_TXT);
+                tp.setColor(focused ? Theme.ACCENT_TXT : 0xFFA9BED8);
                 String t = L.t("＋ 添加文件夹片单");
                 Paint.FontMetrics fm = tp.getFontMetrics();
                 canvas.drawText(t, r.left + dp(12), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
                 continue;
             }
             Playlist pl = playlists.get(i);
-            boolean sel = railFocus == i;
+            boolean sel = railFocus == i;          // 当前正在看的那张片单
             boolean checked = selMode && selSet.contains(i);
             if (checked) {
                 p.setColor(0x992C5A8C);
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
             }
-            if (sel) {
+            // v2.04：满底高亮只在光标真的落进片单匣（或勾选中）时画。
+            // 以前光标在网格卡上时，片单匣里这一行仍然整块亮底 + 亮竖条，和卡片蓝框同时发亮。
+            // 现在光标不在片单匣时，当前片单只留一层很淡的底 + 一根暗竖条做定位。
+            if (sel && area == AREA_RAIL) {
                 p.setColor(checked ? 0xE62C5080 : 0xE62C476F);
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
                 // 左侧强调竖条（多选态勾选区已经占位，不再画竖条）
@@ -1836,6 +1839,12 @@ public class ShelfView extends View {
                     p.setColor(kidMode ? FOCUS_KID : Theme.ACCENT);
                     canvas.drawRoundRect(r2, dp(1.5f), dp(1.5f), p);
                 }
+            } else if (sel && !selMode) {
+                p.setColor(0x332C476F);
+                canvas.drawRoundRect(r, dp(10), dp(10), p);
+                r2.set(il, top + dp(10), il + dp(3), top + itemH - dp(10));
+                p.setColor(kidMode ? 0x80F6C445 : 0x808AD6FF);
+                canvas.drawRoundRect(r2, dp(1.5f), dp(1.5f), p);
             }
             if (selMode) {
                 // 勾选框
@@ -1873,9 +1882,10 @@ public class ShelfView extends View {
             }
 
             // 名字
+            boolean selHot = sel && area == AREA_RAIL;
             tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             tp.setTextSize(dp(13.5f));
-            tp.setColor((sel || checked) ? 0xFFFFFFFF : 0xFFD6E0EF);
+            tp.setColor((selHot || checked) ? 0xFFFFFFFF : (sel ? 0xFFEAF2FF : 0xFFD6E0EF));
             float countW = dp(34);
             float nameLeft = il + (selMode ? dp(32) : dp(28));
             float nameMax = (ir - il) - (selMode ? dp(36) : dp(28)) - countW - dp(6);
@@ -1887,7 +1897,7 @@ public class ShelfView extends View {
             // 数量
             tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             tp.setTextSize(dp(11.5f));
-            tp.setColor((sel || checked) ? 0xFFCFE3FA : 0xFF8FA2BC);
+            tp.setColor((selHot || checked) ? 0xFFCFE3FA : (sel ? 0xFFB7C9DF : 0xFF8FA2BC));
             tp.setTextAlign(Paint.Align.RIGHT);
             String cnt = pl.count < 0 ? "…" : String.valueOf(pl.count);
             canvas.drawText(cnt, ir - dp(10), top + itemH / 2 - (fm.ascent + fm.descent) / 2 + dp(0.5f), tp);
@@ -1945,9 +1955,18 @@ public class ShelfView extends View {
             boolean primary = lb.startsWith(L.t("▶ 回播放台"));
             boolean teal = lb.startsWith(L.t("▶ 全部")) || lb.startsWith(L.t("✕ 清除"));
             boolean resume = lb.startsWith(L.t("▶ 继续观看"));
-            int fillC = resume ? Theme.GREEN_DARK : (primary ? Theme.BTN_PRIMARY : (teal ? Theme.BTN_TEAL : 0xFF2C3F58));
-            int lineC = focus ? (resume ? Theme.GREEN : Theme.ACCENT) : (resume ? Theme.GREEN_MID
-                    : (primary ? Theme.BLUE_STROKE : (teal ? 0xFF5C8FA8 : 0xFF44617F)));
+            // v2.04：只有光标所在那一颗发亮。以前「继续观看 / 回播放台 / 全部播放」不管有没有焦点
+            // 都画彩色底 + 亮描边，和光标那颗一起亮成一片（「多重选定亮光」的来源之一）。
+            int fillC, lineC, txtC;
+            if (focus) {
+                fillC = resume ? Theme.GREEN_DARK : (primary ? Theme.BTN_PRIMARY : (teal ? Theme.BTN_TEAL : 0xFF2C4763));
+                lineC = resume ? Theme.GREEN : (kidMode ? FOCUS_KID : Theme.ACCENT);
+                txtC = Theme.ACCENT_TXT;
+            } else {
+                fillC = 0xFF243247;
+                lineC = 0xFF3E5068;
+                txtC = 0xFFC5D3E6;
+            }
             p.setStyle(Paint.Style.FILL);
             p.setShader(null);
             p.setAlpha(255);
@@ -1958,7 +1977,7 @@ public class ShelfView extends View {
             p.setColor(lineC);
             canvas.drawRoundRect(r, rh / 2f, rh / 2f, p);
             p.setStyle(Paint.Style.FILL);
-            tp.setColor(resume ? Theme.GREEN_LT : ((primary || teal) ? Theme.ACCENT_TXT : 0xFFD6E0EF));
+            tp.setColor(txtC);
             canvas.drawText(lb, r.left + dp(11), r.centerY() - (fm.ascent + fm.descent) / 2f, tp);
             right = r.left - dp(8);
         }

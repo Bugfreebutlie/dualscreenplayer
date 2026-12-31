@@ -206,6 +206,10 @@ public class DualView extends FrameLayout {
         setBackgroundColor(0xFF000000);
         // 点画面只用来唤出/收起快捷条（不再把点击传给 TextureView 去暂停）
         setClickable(true);
+        // v2.04：不接焦点，免得按键一来整屏被系统默认焦点高亮（12% 白）刷亮
+        setFocusable(false);
+        setFocusableInTouchMode(false);
+        setDefaultFocusHighlightEnabled(false);
 
         LinearLayout content = new LinearLayout(c);
         content.setOrientation(LinearLayout.VERTICAL);

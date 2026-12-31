@@ -140,9 +140,12 @@ public class KidPinView extends LinearLayout {
                 k.setGravity(Gravity.CENTER);
                 k.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 k.setIncludeFontPadding(false);
-                keyBgNormal[idx] = Ui.round(idx == 11 ? Ui.BTN_PRIMARY : Ui.BTN, dp(14));
+                // v2.04：非焦点键一律同款中性底（包括 ✓），只有当前焦点键才亮蓝 —— 整个界面只留一处亮光
+                keyBgNormal[idx] = Ui.round(Ui.BTN, dp(14));
                 keyBgFocus[idx] = Ui.round(Ui.BTN_PRIMARY, Ui.ACCENT, dp(2.4f), dp(14));
                 k.setBackground(keyBgNormal[idx]);
+                // v2.04：不让系统在按键上叠默认焦点高亮（12% 白）
+                k.setDefaultFocusHighlightEnabled(false);
                 final int my = idx;
                 k.setOnClickListener(new OnClickListener() {
                     public void onClick(View v) {

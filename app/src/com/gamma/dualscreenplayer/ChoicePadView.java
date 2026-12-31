@@ -45,6 +45,13 @@ public class ChoicePadView extends View {
         super(c);
         this.listener = l;
         setClickable(true);
+        // v2.04：整页自绘视图 setClickable 后默认可聚焦；一按方向键系统退出触摸模式、
+        // 把焦点给到这层铺满全屏的 View，并叠一层 12% 白的「默认焦点高亮」
+        // （framework 的 default_focus_highlight）→ 整屏发白。就是用户报的
+        // 「进去更多一按按键就屏幕变白」。按键本来就由 Activity.handleKey 统一分发，不需要焦点。
+        setFocusable(false);
+        setFocusableInTouchMode(false);
+        setDefaultFocusHighlightEnabled(false);
     }
 
     private float dp(float v) {

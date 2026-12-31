@@ -1,0 +1,52 @@
+双览播放器 v2.04（versionCode 107）测试记录 —— 2026-12-31，中雕 b339d9dd
+
+修复两个 v2.03 反馈 bug
+
+① 「移动光标是多重选定的亮光」（同一屏同时亮好几处，分不清光标在哪）
+- 根因（ShelfView 绘制代码）：
+  · 顶栏 drawNormalHeader：非焦点的「＋ 新建」「☑ 多选」也画亮蓝描边（0xFF4A729F / 0xFF4E6D93）+ 亮字，
+    加上光标所在那颗 → 顶栏同时亮 2~3 颗。
+  · 操作条 drawRibbon：「▶ 继续观看 / ▶ 回播放台 / ▶ 全部播放」不管有没有焦点都画彩色底 + 亮描边。
+  · 片单匣 drawRail：当前片单行在光标离开片单匣（在网格卡片上）时仍画整块亮底 + 亮竖条，
+    和网格卡片的蓝框/黄框同时发亮。
+  · 家长密码盘 KidPinView：✓ 键平时也是亮蓝主按钮，和光标键的亮蓝框同时亮。
+- 修复：整屏只留一处亮光（光标所在处），其余统一中性（底 0xFF243247 / 描边 0xFF3E5068 / 字 0xFFC5D3E6）。
+  · 顶栏 6 颗：只有焦点那颗用 ACCENT 描边 2dp + ACCENT_TXT。
+  · 操作条：只有焦点那颗亮（继续观看=绿、回播放台=蓝、全部/清除=青），其余同款中性胶囊。
+  · 片单匣：满底高亮 + 竖条只在光标落进片单匣时画；光标在网格时当前片单只留淡底 0x332C476F + 半透明细竖条。
+  · 密码盘：非焦点键（含 ✓）同款中性底，焦点键才亮蓝描边。
+  · 卡片上的「✓ 已看」「▶ 正在播放」仍是独立语义徽标（不随焦点变），未改。
+
+② 「进去更多一按按键就屏幕变白」
+- 根因（真机逐像素确认）：打开「⋯ 更多」后下屏是整页自绘的 ChoicePadView（setClickable(true) 默认可聚焦）；
+  按任意键后窗口退出触摸模式，系统把焦点给到这层铺满全屏的 View，并叠一层
+  framework 的默认焦点高亮 default_focus_highlight（约 12% 白）→ 整屏泛白。
+  实测点：按方向键前下屏背景 (34,49,74)，按一下后变 (61,74,96)，整屏每个像素都 +约 12% 白；
+  摸一下屏（回触摸模式）立刻恢复原色，再按又变白。
+- 修复：ChoicePadView 构造里 setFocusable(false) + setFocusableInTouchMode(false) +
+  setDefaultFocusHighlightEnabled(false)（按键本来就由 Activity.handleKey 统一分发，不需要视图焦点）。
+  同类整页自绘视图一并关掉焦点高亮：KidLockView / KidSettingsView / SearchPadView / DualView（DualView 只关高亮+不聚焦）；
+  KidPinView 每个按键也关闭默认焦点高亮。
+- 复测：打开「更多」后依次按 ↓ ↑ → ← A(在条目上) B X Y L1 R1 SELECT START，下屏背景恒为 (34,49,74) / 平均亮度 54.4，
+  不再出现 78.8 的泛白画面；上屏全程无变化。
+
+实测（真机中雕 b339d9dd，装 DualScreenPlayer.apk，install -r --no-incremental）
+1. 冷启动进片单首页：顶栏 6 颗只有 0 颗发亮（光标在网格）；操作条 4 颗全中性；片单匣 TestA 淡底 + 细竖条；
+   网格第 1 张卡唯一青色焦点框。← 进片单匣 → TestA 满底 + 竖条 + 描边，卡片焦点框消失；↑ 到操作条 → 仅「继续观看」亮；
+   再 ↑ 到顶栏 → 仅「存储」亮（描边 + 亮字）；再 ↑ 回网格末行卡片。
+2. 点「⋯ 更多」→ 菜单正常；逐键（↓↑→← X Y L1 R1 SELECT START）画面不变白、焦点只在条目上；
+   A（家长设置，未配置）→ 进选文件夹页 + 系统 Toast「先选一个文件夹当作儿童动画片源」；B → 回首页 + Toast「已取消儿童守护设置」。
+   菜单 B 取消 → 回首页，顶栏「⋯ 更多」唯一焦点框。
+3. 儿童模式（临时写入测试配置 pin 1234 / 文件夹 TestA，测完已清）：
+   · 儿童首页：仅第 1 张卡黄框，片单匣 TestA 淡底 + 细黄条；→ 移动焦点正常。
+   · B → 儿童场景层（退出儿童模式 / 继续看动画，仅选中项亮）→ A → 家长密码盘：按方向键移动，仅当前键亮蓝描边，
+     ✓ 与其它键同款中性；全程无泛白；B 取消回场景层。
+   · 清配置（kid_clear）→ 回普通首页。
+4. logcat 无 FATAL EXCEPTION / ANR；上屏 StageView 全程正常（avg 43.2）。
+
+产物
+- release/双览播放器-v2.04.apk（md5 ecfc7f79b1ca20c8145113f2aac423e1，944034 字节）
+- 改动文件：ShelfView.java（drawNormalHeader / drawRibbon / drawRail）、ChoicePadView.java、
+  KidLockView.java、KidSettingsView.java、SearchPadView.java、DualView.java、KidPinView.java、
+  app/AndroidManifest.xml（107/2.04）、build_player.sh（107/2.04）
+- 测试收尾：临时截图/脚本已删，测试用儿童配置已清，force-stop 双览，双屏 Home 回桌面，未 reboot。

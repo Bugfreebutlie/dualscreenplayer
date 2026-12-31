@@ -68,6 +68,10 @@ public class KidSettingsView extends View {
         super(c);
         this.listener = l;
         setClickable(true);
+        // v2.04：铺满全屏的自绘 View 不接焦点，免得按键一来整屏被系统焦点高亮刷白
+        setFocusable(false);
+        setFocusableInTouchMode(false);
+        setDefaultFocusHighlightEnabled(false);
     }
 
     /** 换页眉文案（首次设置的「时间计划」页 / 儿童模式内打开的家长设置共用这一层）。 */

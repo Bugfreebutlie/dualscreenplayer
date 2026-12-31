@@ -61,6 +61,10 @@ public class SearchPadView extends View {
         super(c);
         this.listener = l;
         setClickable(true);
+        // v2.04：铺满全屏的自绘 View 不接焦点，免得按键一来整屏被系统焦点高亮刷白
+        setFocusable(false);
+        setFocusableInTouchMode(false);
+        setDefaultFocusHighlightEnabled(false);
     }
 
     private float dp(float v) {
