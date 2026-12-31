@@ -1804,33 +1804,32 @@ public class ShelfView extends View {
             r.set(il, top, ir, top + itemH);
             boolean focused = (area == AREA_RAIL && railFocus == i);
             if (i >= playlists.size()) {
-                // 「＋ 添加文件夹片单」
-                p.setColor(0x00000000);
+                // 「＋ 添加文件夹片单」：v2.05 起没焦点时保持暗色（以前亮蓝描边比选中的片单还显眼，像被选中）
+                p.setColor(focused ? 0xFF243247 : 0x00000000);
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
-                p.setColor(focused ? Theme.ACCENT : 0xFF3B5580);
+                p.setColor(focused ? Theme.ACCENT : 0xFF2C4460);
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(focused ? dp(2) : dp(1.2f));
+                p.setStrokeWidth(focused ? dp(2) : dp(1.1f));
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
                 p.setStyle(Paint.Style.FILL);
                 tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 tp.setTextSize(dp(12));
-                tp.setColor(focused ? Theme.ACCENT_TXT : 0xFFA9BED8);
+                tp.setColor(focused ? Theme.ACCENT_TXT : 0xFF8AA3C2);
                 String t = L.t("＋ 添加文件夹片单");
                 Paint.FontMetrics fm = tp.getFontMetrics();
                 canvas.drawText(t, r.left + dp(12), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
                 continue;
             }
             Playlist pl = playlists.get(i);
-            boolean sel = railFocus == i;          // 当前正在看的那张片单
+            boolean sel = railFocus == i;          // 选中的片单（网格里显示的就是它）
             boolean checked = selMode && selSet.contains(i);
             if (checked) {
                 p.setColor(0x992C5A8C);
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
             }
-            // v2.04：满底高亮只在光标真的落进片单匣（或勾选中）时画。
-            // 以前光标在网格卡上时，片单匣里这一行仍然整块亮底 + 亮竖条，和卡片蓝框同时发亮。
-            // 现在光标不在片单匣时，当前片单只留一层很淡的底 + 一根暗竖条做定位。
-            if (sel && area == AREA_RAIL) {
+            // v2.05：选中高亮、没选中暗 —— 选中的片单永远满底 + 左侧亮竖条（不管光标在不在片单匣）；
+            // 光标真的落进片单匣时，下方再补一圈 2dp 焦点描边。未选中的片单不加任何底色。
+            if (sel) {
                 p.setColor(checked ? 0xE62C5080 : 0xE62C476F);
                 canvas.drawRoundRect(r, dp(10), dp(10), p);
                 // 左侧强调竖条（多选态勾选区已经占位，不再画竖条）
@@ -1839,12 +1838,6 @@ public class ShelfView extends View {
                     p.setColor(kidMode ? FOCUS_KID : Theme.ACCENT);
                     canvas.drawRoundRect(r2, dp(1.5f), dp(1.5f), p);
                 }
-            } else if (sel && !selMode) {
-                p.setColor(0x332C476F);
-                canvas.drawRoundRect(r, dp(10), dp(10), p);
-                r2.set(il, top + dp(10), il + dp(3), top + itemH - dp(10));
-                p.setColor(kidMode ? 0x80F6C445 : 0x808AD6FF);
-                canvas.drawRoundRect(r2, dp(1.5f), dp(1.5f), p);
             }
             if (selMode) {
                 // 勾选框
@@ -1881,11 +1874,10 @@ public class ShelfView extends View {
                 canvas.drawRoundRect(r2, dp(3), dp(3), p);
             }
 
-            // 名字
-            boolean selHot = sel && area == AREA_RAIL;
+            // 名字（选中 = 亮白；没选中 = 暗灰蓝）
             tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             tp.setTextSize(dp(13.5f));
-            tp.setColor((selHot || checked) ? 0xFFFFFFFF : (sel ? 0xFFEAF2FF : 0xFFD6E0EF));
+            tp.setColor((sel || checked) ? 0xFFFFFFFF : 0xFF9FB3CC);
             float countW = dp(34);
             float nameLeft = il + (selMode ? dp(32) : dp(28));
             float nameMax = (ir - il) - (selMode ? dp(36) : dp(28)) - countW - dp(6);
@@ -1897,7 +1889,7 @@ public class ShelfView extends View {
             // 数量
             tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             tp.setTextSize(dp(11.5f));
-            tp.setColor((selHot || checked) ? 0xFFCFE3FA : (sel ? 0xFFB7C9DF : 0xFF8FA2BC));
+            tp.setColor((sel || checked) ? 0xFFCFE3FA : 0xFF7F94B0);
             tp.setTextAlign(Paint.Align.RIGHT);
             String cnt = pl.count < 0 ? "…" : String.valueOf(pl.count);
             canvas.drawText(cnt, ir - dp(10), top + itemH / 2 - (fm.ascent + fm.descent) / 2 + dp(0.5f), tp);
