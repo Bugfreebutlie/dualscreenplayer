@@ -826,7 +826,7 @@ final class L {
         m.put("预览", "Preview");
         m.put("首尾回滚", "Wrap-around");
         m.put("首页操作条", "Home action bar");
-        m.put("首页：选中片单的「⋯ 更多」；片单里：进 / 出编辑", "Home: the selected playlist's “⋯ More”; inside a list: enter / exit edit");
+        m.put("首页：打开光标所在片单的菜单（改名 / 编辑 / 删除）；片单里：进 / 出编辑", "Home: open the focused list's menu (rename / edit / delete); inside a list: enter / exit edit");
         m.put("（", " (");
         m.put("（两路 4K）", "(two 4K streams)");
         m.put("（共 ", " (");
@@ -851,5 +851,17 @@ final class L {
         m.put("🗑 只删这 ", "🗑 Only delete ");
         m.put("🗑 移除这 ", "🗑 Remove ");
         m.put("🗑 移除（先勾选）", "🗑 Remove (tick first)");
+
+        // v2.03：启动直接进片单首页；儿童守护 / 家长设置 / 退出收进顶栏「⋯ 更多」
+        m.put("⋯ 更多", "⋯ More");
+        m.put("更多", "More");
+        m.put("◈ 儿童守护", "◈ Kids Guard");
+        m.put("退出软件？", "Quit the app?");
+        m.put("✕ 确认退出", "✕ Quit now");
+        m.put("已在首页 · 要退出请点右上角「✕ 退出软件」", "At home · to quit use “✕ Quit app” at top-right");
+        m.put("还没设儿童文件夹：到首页标题旁「⚙ 家长设置」里选一个", "No kids folder yet: pick one in “⚙ Parent Settings” next to the home title");
+        m.put("首页标题旁「◈ 儿童守护」→ 首次 3 步：选儿童文件夹 → 设两次 4 位家长密码 → 定时间计划（每日时长/可看时段/连续休息）→ 点「开始」进；以后点首页「◈ 儿童守护」直接进", "“◈ Kids Guard” next to the home title → first time is 3 steps: pick the kids folder → set a 4-digit parent PIN twice → set the schedule (daily limit / allowed hours / watch break) → tap “Start” to enter; after that just tap “◈ Kids Guard” on the home screen");
+        m.put("两个入口：① 儿童首页按 R2（或点右下角「R2 家长设置」）；② 首页标题旁「⚙ 家长设置」→ 输家长密码：儿童片单管理（＋添加文件夹片单 / 改名 / 移除）、每日时长、「可看时段 · 开始」「可看时段 · 结束」、连续休息、改密码", "Two ways in: ① R2 on the Kids home screen (or tap “R2 Parent” at bottom-right); ② “⚙ Parent Settings” next to the home title → enter parent PIN: manage kids playlists (＋ Add folder list / rename / remove), daily limit, “Allowed hours · Start” / “Allowed hours · End”, watch break, change PIN");
+        m.put("右栏网格上方一排最多 4 颗：▶ 回播放台（正在播时）或 ▶ 继续观看（没在播但有看到一半的片子时，按 A 接着看）· ▶ 全部播放 · 随机一集（R2）· 名称↑↓（L2，切换正序/倒序）；左侧显示「预览 · 光标这一集」（和上屏预览、光标蓝框永远是同一集；搜索时显示命中数）。正在播的那一张卡左上角单独标「▶ 正在播放」，退到片单后光标也会落到正在播的这一集；顶栏常显 8 颗：标题旁「◈ 儿童守护」「⚙ 家长设置」，右上「存储 · ☑ 多选 · 🔍 搜索 · 说明 · ＋ 新建 · ✕ 退出软件」（都在顶部直接点，不用再进二级菜单），副标题显示「张数 · 集数 · 存储可用 xGB / yGB」，片单匣底部显示「共 N 张片单 · M 集」，网格不足一屏时下方会补一张本片单概览卡（来源路径 · 集数 · 快捷键提示）", "Up to 4 pills above the right grid: ▶ Back to player (while playing) or ▶ Continue watching (half-watched title, A resumes) · ▶ Play all · Random (R2) · Name ↑↓ (L2, toggles order); the left side shows “Preview · focused episode” (always the same episode as the top-screen preview and the blue focus frame; shows hit count while searching). The card that is actually playing is marked “▶ Playing” at its top-left, and returning to the list puts the cursor on that episode; the top bar always shows 8 pills: “◈ Kids Guard” and “⚙ Parent Settings” next to the title, and “Storage · ☑ Multi · 🔍 Search · Help · ＋ New · ✕ Quit app” at top-right (all directly tappable, no submenu), the subtitle shows “lists · episodes · free space xGB / yGB”, the shelf footer shows “N lists · M episodes”, and when the grid is shorter than the screen an overview card is added below (source path · episode count · shortcut hints)");
     }
 }

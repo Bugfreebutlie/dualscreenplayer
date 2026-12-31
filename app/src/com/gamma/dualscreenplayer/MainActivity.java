@@ -86,7 +86,7 @@ public class MainActivity extends Activity
     private StageView stageView;
 
     // 下屏状态
-    private int page = PAGE_SCENE;   // 启动先到场景层（真正的返回栈底）
+    private int page = PAGE_HOME;    // v2.03：启动直接进片单首页（大界面）；儿童模式启动时仍覆盖为 PAGE_KID
     private boolean showCtl;          // 下屏是否显示控制台（仅播放时有效）
     private boolean editing;          // 片单编辑态（行内出现 ↑ ↓ ✕）
     private boolean adding;           // 文件夹浏览的「追加到片单」态
@@ -1190,7 +1190,13 @@ public class MainActivity extends Activity
             return;
         }
         if (page == PAGE_HOME) {
-            goScene();               // 片单列表 → 场景层（栈底）
+            // v2.03：片单首页就是栈底（场景层二选一已收掉）——B 不再跳场景层、也不会误退应用；
+            // 退出统一走顶栏最右「✕ 退出软件」（两段确认）。
+            long now3 = android.os.SystemClock.uptimeMillis();
+            if (now3 - lastExitAskAt > 4000) {
+                lastExitAskAt = now3;
+                toast(L.t("已在首页 · 要退出请点右上角「✕ 退出软件」"));
+            }
             return;
         }
         // 已在场景层（栈底）：B 不再一路退到退出应用。
@@ -3749,12 +3755,45 @@ public class MainActivity extends Activity
         else if (L.t("🔍 搜索").equals(label) || L.t("搜索").equals(label)) openShelfSearch();
         else if (L.t("说明").equals(label)) openHelp();
         else if (L.t("＋ 新建").equals(label)) newListMenu();
+        else if (L.t("◈ 儿童守护").equals(label)) enterKidFlow();
+        else if (L.t("⚙ 家长设置").equals(label)) onKidSettingsClick();
+        else if (L.t("✕ 退出软件").equals(label)) confirmQuitFromHome();
         else if (L.t("全选").equals(label)) {
             if (shelf != null) {
                 shelf.selectAllToggle();
                 updateIdle();
             }
         } else if (L.t("完成").equals(label)) exitShelfSel();
+    }
+
+    /**
+     * v2.03：首页顶栏「⋯ 更多」——儿童守护从「启动二选一」降级成辅助入口收在这里，
+     * 顺带承载「家长设置」和「退出软件」（原先都在场景层卡片/右上角上）。
+     */
+    private void openShelfMoreMenu() {
+        showChoiceDialog(L.t("更多"), new String[]{
+                L.t("◈ 儿童守护"),
+                L.t("⚙ 家长设置"),
+                L.t("✕ 退出软件")
+        }, new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface d, int which) {
+                if (which == 0) enterKidFlow();
+                else if (which == 1) onKidSettingsClick();
+                else if (which == 2) confirmQuitFromHome();
+            }
+        });
+    }
+
+    /** 首页退出的二次确认（和场景层退出按钮一样是两段确认，防误触）。 */
+    private void confirmQuitFromHome() {
+        showChoiceDialog(L.t("退出软件？"), new String[]{
+                L.t("✕ 确认退出"),
+                L.t("取消")
+        }, new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface d, int which) {
+                if (which == 0) onQuitApp();
+            }
+        });
     }
 
     /** 片单匣进入多选态（普通模式）：左侧片单匣每行带勾选框；A 勾选 / X 全选 / Y 删除 / B 完成。 */
@@ -4665,7 +4704,7 @@ public class MainActivity extends Activity
         if (f == null || !f.isFile()) return;
         final File kd = KidMode.dir(this);
         if (kd == null || !kd.isDirectory()) {
-            toast(L.t("还没设儿童文件夹：到场景层「儿童守护 → 家长设置」里选一个"));
+            toast(L.t("还没设儿童文件夹：到首页标题旁「⚙ 家长设置」里选一个"));
             return;
         }
         if (kidIngestBusy) {
@@ -4903,8 +4942,13 @@ public class MainActivity extends Activity
         renderBottom(0);
     }
 
-    /** 回到真正的栈底——首页场景层。B 键一路退到底就停在这里，不会误退出应用。 */
+    /** 回到栈底：普通模式 = 片单首页（v2.03：不再有场景二选一）；儿童模式 = 儿童场景层（退出卡/继续看）。 */
     private void goScene() {
+        if (!kidMode) {
+            showCtl = false;
+            goHome();
+            return;
+        }
         page = PAGE_SCENE;
         curList = null;
         editing = false;

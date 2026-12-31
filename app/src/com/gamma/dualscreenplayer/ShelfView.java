@@ -168,7 +168,7 @@ public class ShelfView extends View {
     private final Path clip = new Path();
     private final Matrix mx = new Matrix();
 
-    private final RectF[] topRects = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] topRects = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
     private final RectF setRect = new RectF();     // 儿童模式右下「R2 家长设置」
     private final RectF nowBarRect = new RectF();  // v1.98：儿童模式「正在播放 / 回播放台」条
 
@@ -608,11 +608,16 @@ public class ShelfView extends View {
         invalidate();
     }
 
-    /** 顶栏按钮文字（左 → 右）。多选时只留「全选 / 完成」。v2.03：最右加「⋯ 更多」（儿童守护 / 家长设置 / 退出软件）。 */
+    /** 顶栏按钮文字（左 → 右）。
+     *  v2.09：儿童守护 / 家长设置 / 退出软件不再藏进「⋯ 更多」：
+     *  前两颗「◈ 儿童守护」「⚙ 家长设置」常显在标题右侧（模式 / 家长入口区），
+     *  后面 6 颗是右上功能区「存储 / ☑ 多选 / 🔍 搜索 / 说明 / ＋ 新建 / ✕ 退出软件」。
+     *  多选态只留右侧「全选 / 完成」。 */
     public String[] topLabels() {
         if (kidMode) return new String[0];
         if (selMode) return new String[]{L.t("全选"), L.t("完成")};
-        return new String[]{L.t("存储"), L.t("☑ 多选"), L.t("🔍 搜索"), L.t("说明"), L.t("＋ 新建"), L.t("⋯ 更多")};
+        return new String[]{L.t("◈ 儿童守护"), L.t("⚙ 家长设置"), L.t("存储"), L.t("☑ 多选"),
+                L.t("🔍 搜索"), L.t("说明"), L.t("＋ 新建"), L.t("✕ 退出软件")};
     }
 
     /** 按下当前顶栏落点（MENU / START / Y 用）。 */
@@ -1563,7 +1568,9 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(21));
         tp.setColor(Theme.TXT);
-        canvas.drawText(selMode ? L.t("多选片单") : L.t("我的列表"), x, top + dp(23), tp);
+        String headTitle = selMode ? L.t("多选片单") : L.t("我的列表");
+        canvas.drawText(headTitle, x, top + dp(23), tp);
+        float titleW = tp.measureText(headTitle);
 
         int total = 0;
         for (Playlist pl : playlists) total += Math.max(0, pl.count);
@@ -1583,37 +1590,59 @@ public class ShelfView extends View {
         tp.setColor(Theme.TXT_SUB);
         canvas.drawText(ellipsize(sub, w - x - dp(398)), x, top + dp(43), tp);
 
-        // 右上上下文按钮：存储 / ☑ 多选 / 说明 / ＋ 新建（多选态换成 全选 / 完成）
+        // 顶栏字标胶囊：左侧常显「◈ 儿童守护」「⚙ 家长设置」，右上功能区 6 颗（多选态只留 全选/完成）。
+        // v2.09：不再有「⋯ 更多」二级菜单，三颗常显入口按左右分组直接放顶部。
         String[] labels = topLabels();
         float ch = dp(30);
         float cy = dp(10);
         float right = w - dp(14);
+        int leftN = selMode ? 0 : 2;    // labels 前两颗是左侧常显胶囊
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         int tf = labels.length == 0 ? 0 : Math.max(0, Math.min(topFocus, labels.length - 1));
-        for (int i = labels.length - 1; i >= 0; i--) {
+        for (RectF q : topRects) q.setEmpty();
+        // 右上功能区：从右往左排（最右 = 退出软件），规则沿用 v2.04「只有焦点那颗亮」
+        for (int i = labels.length - 1; i >= leftN; i--) {
             float tw = tp.measureText(labels[i]);
             float cw = tw + dp(19);
             r.set(right - cw, cy, right, cy + ch);
             topRects[i].set(r);
-            boolean focus = area == AREA_TOP && tf == i;
-            String lb = labels[i];
-            // v2.04：顶栏只有光标所在的那一颗发亮。以前「＋ 新建」「☑ 多选」不管有没有焦点
-            // 都画亮蓝描边 + 亮字，加上真正的焦点就同时亮 2~3 颗（用户报的「多重选定亮光」）。
-            p.setColor(focus ? 0xFF2C4763 : 0xFF243247);
-            canvas.drawRoundRect(r, ch / 2, ch / 2, p);
-            p.setColor(focus ? Theme.ACCENT : 0xFF3E5068);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(focus ? dp(2) : dp(1.1f));
-            canvas.drawRoundRect(r, ch / 2, ch / 2, p);
-            p.setStyle(Paint.Style.FILL);
-            tp.setColor(focus ? Theme.ACCENT_TXT : 0xFFC5D3E6);
-            Paint.FontMetrics fm = tp.getFontMetrics();
-            canvas.drawText(lb, r.left + dp(9.5f), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
+            drawTopPill(canvas, labels[i], area == AREA_TOP && tf == i, ch);
             right = r.left - dp(5);
         }
-        // 清掉这一帧没用到的旧矩形（避免隐藏按钮的旧命中区残留）
-        for (int i = labels.length; i < topRects.length; i++) topRects[i].setEmpty();
+        // 左侧模式 / 家长入口：紧挨标题右侧，和儿童模式头部「儿童守护」胶囊同一位置；空间不足自动缩成短标签
+        if (!selMode) {
+            float llx = x + titleW + dp(16);
+            float limit = right - dp(4);
+            for (int i = 0; i < leftN; i++) {
+                String lb = labels[i];
+                float cw = tp.measureText(lb) + dp(19);
+                if (llx + cw > limit) {
+                    String shortLb = i == 0 ? L.t("◈ 儿童") : L.t("⚙ 家长");
+                    float sw = tp.measureText(shortLb) + dp(19);
+                    if (sw < cw) { lb = shortLb; cw = sw; }
+                }
+                if (llx + cw > limit) break;    // 极窄 / 超长语言：宁可不画也不和右侧重叠
+                r.set(llx, cy, llx + cw, cy + ch);
+                topRects[i].set(r);
+                drawTopPill(canvas, lb, area == AREA_TOP && tf == i, ch);
+                llx = r.right + dp(5);
+            }
+        }
+    }
+
+    /** 顶栏胶囊统一画法（v2.04 规则：只有焦点那颗亮蓝底亮边亮字，其余中性暗底）。 */
+    private void drawTopPill(Canvas canvas, String lb, boolean focus, float ch) {
+        p.setColor(focus ? 0xFF2C4763 : 0xFF243247);
+        canvas.drawRoundRect(r, ch / 2, ch / 2, p);
+        p.setColor(focus ? Theme.ACCENT : 0xFF3E5068);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(focus ? dp(2) : dp(1.1f));
+        canvas.drawRoundRect(r, ch / 2, ch / 2, p);
+        p.setStyle(Paint.Style.FILL);
+        tp.setColor(focus ? Theme.ACCENT_TXT : 0xFFC5D3E6);
+        Paint.FontMetrics fm = tp.getFontMetrics();
+        canvas.drawText(lb, r.left + dp(9.5f), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
     }
 
     private void drawKidHeader(Canvas canvas, int w) {
