@@ -34,8 +34,8 @@ echo "== aapt2 link"
   -I "$PLATFORM" \
   --min-sdk-version 29 \
   --target-sdk-version 34 \
-  --version-code 109 \
-  --version-name "2.06" \
+  --version-code 110 \
+  --version-name "2.07" \
   --java "$BUILD/gen" \
   -o "$BUILD/base.apk" \
   $RESARG

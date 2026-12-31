@@ -574,6 +574,15 @@ public class KidHomeView extends View {
         canvas.drawText(title, x0 + dp(12),
                 top + th + dp(21) - (tfm.ascent + tfm.descent) / 2, tp);
 
+        // v2.07：没被光标框住的卡片整体压暗，只让选中那张全亮
+        if (!sel) {
+            p.setShader(null);
+            p.setStyle(Paint.Style.FILL);
+            p.setAlpha(255);
+            p.setColor(0x66101828);
+            canvas.drawRect(x0, top, x0 + cw, top + ch, p);
+        }
+
         canvas.restore();
 
         // --- 描边：普通淡线，选中亮黄粗框 + 光晕 ---

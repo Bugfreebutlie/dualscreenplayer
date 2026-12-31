@@ -2336,6 +2336,17 @@ public class ShelfView extends View {
         canvas.drawText(title, x0 + dp(8),
                 top + th + dp(14) - (tfm.ascent + tfm.descent) / 2, tp);
 
+        // v2.07：没被光标框住的卡片整体压暗（和天马G/EmulationStation 一样：
+        // 只让光标落点那张保持全亮，其余卡片罩一层深色）。以前所有卡片亮度一样，
+        // 只靠一圈细描边区分焦点，封面偏暗的那张被框住时反而比没框的还暗，看着像反了。
+        if (!sel) {
+            p.setShader(null);
+            p.setStyle(Paint.Style.FILL);
+            p.setAlpha(255);
+            p.setColor(0x66101828);
+            canvas.drawRect(x0, top, x0 + cw, top + ch, p);
+        }
+
         canvas.restore();
 
         // 描边：只有光标（蓝框 + 轻微浮起）；v2.00 起不再在光标上画 ▶ 圆标（那个位置让人以为光标 = 正在播放）
