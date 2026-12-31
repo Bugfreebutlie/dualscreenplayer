@@ -3,6 +3,8 @@ package com.gamma.dualscreenplayer;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -83,6 +85,13 @@ public class KidHomeView extends View {
     private final Listener listener;
     private final List<Item> items = new ArrayList<Item>();
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // v2.08：未选中卡片去饱和 + 压暗用（同 ShelfView）
+    private static final ColorMatrixColorFilter DIM_FILTER = new ColorMatrixColorFilter(new ColorMatrix(new float[]{
+            0.45f * 0.51f, 0.45f * 0.41f, 0.45f * 0.08f, 0, 0,
+            0.45f * 0.51f, 0.45f * 0.41f, 0.45f * 0.08f, 0, 0,
+            0.45f * 0.51f, 0.45f * 0.41f, 0.45f * 0.08f, 0, 0,
+            0, 0, 0, 1, 0
+    }));
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final RectF r2 = new RectF();
@@ -509,7 +518,9 @@ public class KidHomeView extends View {
         // --- 封面区 ---
         r2.set(x0, top, x0 + cw, top + th);
         if (it.thumb != null && !it.thumb.isRecycled()) {
+            if (!sel) p.setColorFilter(DIM_FILTER);
             drawCenterCrop(canvas, it.thumb, r2);
+            p.setColorFilter(null);
             // 底部压一点暗角，让时长角标更清楚
             p.setShader(new LinearGradient(0, top + th * 0.55f, 0, top + th,
                     0x00000000, 0x66060B12, Shader.TileMode.CLAMP));
@@ -574,12 +585,15 @@ public class KidHomeView extends View {
         canvas.drawText(title, x0 + dp(12),
                 top + th + dp(21) - (tfm.ascent + tfm.descent) / 2, tp);
 
-        // v2.07：没被光标框住的卡片整体压暗，只让选中那张全亮
+        // v2.08：选中卡提亮，未选卡重压暗（同 ShelfView）
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setAlpha(255);
         if (!sel) {
-            p.setShader(null);
-            p.setStyle(Paint.Style.FILL);
-            p.setAlpha(255);
-            p.setColor(0x66101828);
+            p.setColor(0xC2121B28);
+            canvas.drawRect(x0, top, x0 + cw, top + ch, p);
+        } else {
+            p.setColor(0x18FFFFFF);
             canvas.drawRect(x0, top, x0 + cw, top + ch, p);
         }
 
@@ -588,10 +602,10 @@ public class KidHomeView extends View {
         // --- 描边：普通淡线，选中亮黄粗框 + 光晕 ---
         if (sel) {
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(7));
-            p.setColor(0x44F6C445);
+            p.setStrokeWidth(dp(10));
+            p.setColor(0x55F6C445);
             canvas.drawRoundRect(r, rad, rad, p);
-            p.setStrokeWidth(dp(3));
+            p.setStrokeWidth(dp(3.6f));
             p.setColor(FOCUS_COLOR);
             canvas.drawRoundRect(r, rad, rad, p);
             p.setStyle(Paint.Style.FILL);

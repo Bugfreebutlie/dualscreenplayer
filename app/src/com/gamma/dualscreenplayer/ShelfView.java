@@ -3,6 +3,8 @@ package com.gamma.dualscreenplayer;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -151,6 +153,13 @@ public class ShelfView extends View {
     private final List<Item> allItems = new ArrayList<Item>();    // 整张片单的完整列表（v1.88 搜索）
     private String filterQuery = "";                               // 非空 = 正按它过滤网格
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // v2.08：未选中卡片去饱和 + 压暗用（整体亮度降到约 45%，和焦点卡拉开差距）
+    private static final ColorMatrixColorFilter DIM_FILTER = new ColorMatrixColorFilter(new ColorMatrix(new float[]{
+            0.45f * 0.51f, 0.45f * 0.41f, 0.45f * 0.08f, 0, 0,
+            0.45f * 0.51f, 0.45f * 0.41f, 0.45f * 0.08f, 0, 0,
+            0.45f * 0.51f, 0.45f * 0.41f, 0.45f * 0.08f, 0, 0,
+            0, 0, 0, 1, 0
+    }));
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final RectF r2 = new RectF();
@@ -2227,7 +2236,9 @@ public class ShelfView extends View {
         // 封面区
         r2.set(x0, top, x0 + cw, top + th);
         if (it.thumb != null && !it.thumb.isRecycled()) {
+            if (!sel) p.setColorFilter(DIM_FILTER);
             drawCenterCrop(canvas, it.thumb, r2);
+            p.setColorFilter(null);
             p.setShader(new LinearGradient(0, top + th * 0.55f, 0, top + th,
                     0x00000000, 0x66060B12, Shader.TileMode.CLAMP));
             canvas.drawRect(r2, p);
@@ -2336,14 +2347,16 @@ public class ShelfView extends View {
         canvas.drawText(title, x0 + dp(8),
                 top + th + dp(14) - (tfm.ascent + tfm.descent) / 2, tp);
 
-        // v2.07：没被光标框住的卡片整体压暗（和天马G/EmulationStation 一样：
-        // 只让光标落点那张保持全亮，其余卡片罩一层深色）。以前所有卡片亮度一样，
-        // 只靠一圈细描边区分焦点，封面偏暗的那张被框住时反而比没框的还暗，看着像反了。
+        // v2.08：选中卡提亮一层，未选卡重压暗（72%）——就算封面原本很黑（比如黑底时钟画面），
+        // 被框住的那张也一定是整屏最亮的；未选卡再亮也会被压成灰暗的次级。
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setAlpha(255);
         if (!sel) {
-            p.setShader(null);
-            p.setStyle(Paint.Style.FILL);
-            p.setAlpha(255);
-            p.setColor(0x66101828);
+            p.setColor(0xC2121B28);
+            canvas.drawRect(x0, top, x0 + cw, top + ch, p);
+        } else {
+            p.setColor(0x18FFFFFF);
             canvas.drawRect(x0, top, x0 + cw, top + ch, p);
         }
 
@@ -2353,10 +2366,10 @@ public class ShelfView extends View {
         int focusCol = kidMode ? FOCUS_KID : Theme.ACCENT;
         if (sel) {
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(6));
-            p.setColor((focusCol & 0x00FFFFFF) | 0x44000000);
+            p.setStrokeWidth(dp(9));
+            p.setColor((focusCol & 0x00FFFFFF) | 0x55000000);
             canvas.drawRoundRect(r, rad, rad, p);
-            p.setStrokeWidth(dp(2.6f));
+            p.setStrokeWidth(dp(3.4f));
             p.setColor(focusCol);
             canvas.drawRoundRect(r, rad, rad, p);
             p.setStyle(Paint.Style.FILL);
