@@ -2999,7 +2999,7 @@ public class MainActivity extends Activity
             }
             if (lists.isEmpty()) {
                 ListScreen.Row r = new ListScreen.Row("", L.t("还没有列表"),
-                        L.t("右上角「＋ 新建」可以建一个"), null);
+                        L.t("顶栏「新建」可以建一个"), null);
                 r.dim = true;
                 r.card = true;
                 rows.add(r);
@@ -3747,14 +3747,14 @@ public class MainActivity extends Activity
         startPlayback(target.getAbsolutePath(), queue, qi);
     }
 
-    /** 普通模式顶栏按钮：存储 / ☑ 多选 / 🔍 搜索 / 说明 / ＋ 新建；多选态：全选 / 完成。 */
+    /** 普通模式顶栏按钮（v2.10 双排）：上排 儿童守护 / 家长设置 / 退出软件；下排 存储 / 多选 / 搜索 / 说明 / 新建；多选态：全选 / 完成。 */
     private void shelfTopAction(String label) {
         if (label == null) return;
         if (L.t("存储").equals(label)) openStorageRoot();
-        else if (L.t("☑ 多选").equals(label)) enterShelfSel();
-        else if (L.t("🔍 搜索").equals(label) || L.t("搜索").equals(label)) openShelfSearch();
+        else if (L.t("多选").equals(label) || L.t("☑ 多选").equals(label)) enterShelfSel();
+        else if (L.t("搜索").equals(label) || L.t("🔍 搜索").equals(label)) openShelfSearch();
         else if (L.t("说明").equals(label)) openHelp();
-        else if (L.t("＋ 新建").equals(label)) newListMenu();
+        else if (L.t("新建").equals(label) || L.t("＋ 新建").equals(label)) newListMenu();
         else if (L.t("◈ 儿童守护").equals(label)) enterKidFlow();
         else if (L.t("⚙ 家长设置").equals(label)) onKidSettingsClick();
         else if (L.t("✕ 退出软件").equals(label)) confirmQuitFromHome();
@@ -4704,7 +4704,7 @@ public class MainActivity extends Activity
         if (f == null || !f.isFile()) return;
         final File kd = KidMode.dir(this);
         if (kd == null || !kd.isDirectory()) {
-            toast(L.t("还没设儿童文件夹：到首页标题旁「⚙ 家长设置」里选一个"));
+            toast(L.t("还没设儿童文件夹：到首页顶栏「⚙ 家长设置」里选一个"));
             return;
         }
         if (kidIngestBusy) {

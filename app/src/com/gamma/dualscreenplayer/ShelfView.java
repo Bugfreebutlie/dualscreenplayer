@@ -58,7 +58,7 @@ public class ShelfView extends View {
         /** 播放 playlistIndex 这张片单的第 episodeIndex 集。 */
         void onPlay(int playlistIndex, int episodeIndex);
 
-        /** 顶栏按钮（普通模式）：传按钮上的文字（存储 / ☑ 多选 / 说明 / ＋ 新建 / 全选 / 完成）。 */
+        /** 顶栏按钮（普通模式）：传按钮上的文字（儿童守护 / 家长设置 / 退出软件 / 存储 / 多选 / 搜索 / 说明 / 新建 / 全选 / 完成）。 */
         void onTopAction(String label);
 
         /** 儿童模式右下角「R2 家长设置」。 */
@@ -608,16 +608,15 @@ public class ShelfView extends View {
         invalidate();
     }
 
-    /** 顶栏按钮文字（左 → 右）。
-     *  v2.09：儿童守护 / 家长设置 / 退出软件不再藏进「⋯ 更多」：
-     *  前两颗「◈ 儿童守护」「⚙ 家长设置」常显在标题右侧（模式 / 家长入口区），
-     *  后面 6 颗是右上功能区「存储 / ☑ 多选 / 🔍 搜索 / 说明 / ＋ 新建 / ✕ 退出软件」。
-     *  多选态只留右侧「全选 / 完成」。 */
+    /** 顶栏按钮文字，v2.10 按用途分两排（右对齐、两排同宽）：
+     *  上排（系统入口）：◈ 儿童守护 / ⚙ 家长设置 / ✕ 退出软件（红色）；
+     *  下排（片单工具）：存储 / 多选 / 搜索 / 说明 / 新建。
+     *  多选态只留右上「全选 / 完成」。 */
     public String[] topLabels() {
         if (kidMode) return new String[0];
         if (selMode) return new String[]{L.t("全选"), L.t("完成")};
-        return new String[]{L.t("◈ 儿童守护"), L.t("⚙ 家长设置"), L.t("存储"), L.t("☑ 多选"),
-                L.t("🔍 搜索"), L.t("说明"), L.t("＋ 新建"), L.t("✕ 退出软件")};
+        return new String[]{L.t("◈ 儿童守护"), L.t("⚙ 家长设置"), L.t("✕ 退出软件"),
+                L.t("存储"), L.t("多选"), L.t("搜索"), L.t("说明"), L.t("新建")};
     }
 
     /** 按下当前顶栏落点（MENU / START / Y 用）。 */
@@ -761,7 +760,7 @@ public class ShelfView extends View {
     /* ================= 布局尺寸 ================= */
 
     private float headerH() {
-        return kidMode ? dp(140) : dp(64);
+        return kidMode ? dp(140) : dp(74);   // v2.10：顶栏改双排（系统入口排 + 片单工具排）
     }
 
     private float railLeft() {
@@ -1002,7 +1001,8 @@ public class ShelfView extends View {
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (area == AREA_TOP) {
-                    // 顶栏再往上 = 回滚到最底：有网格回最后一行，没网格去片单匣最底
+                    if (topMoveVertical(-1)) { invalidate(); return true; }   // 下排 → 上排
+                    // 顶栏最上排再往上 = 回滚到最底：有网格回最后一行，没网格去片单匣最底
                     if (!items.isEmpty()) {
                         area = AREA_GRID;
                         gridFocus = lastGridSameCol();
@@ -1042,6 +1042,7 @@ public class ShelfView extends View {
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
                 if (area == AREA_TOP) {
+                    if (topMoveVertical(1)) { invalidate(); return true; }    // 上排 → 下排
                     if (ribbon) {
                         area = AREA_RIBBON;
                         ribbonFocus = 0;
@@ -1088,8 +1089,7 @@ public class ShelfView extends View {
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (area == AREA_TOP) {
-                    int tcL = topLabels().length;
-                    if (tcL > 0) topFocus = (Math.max(0, Math.min(topFocus, tcL - 1)) - 1 + tcL) % tcL;
+                    topMoveHorizontal(-1);
                     invalidate();
                     return true;
                 }
@@ -1112,8 +1112,7 @@ public class ShelfView extends View {
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (area == AREA_TOP) {
-                    int tcR = topLabels().length;
-                    if (tcR > 0) topFocus = (Math.max(0, Math.min(topFocus, tcR - 1)) + 1) % tcR;
+                    topMoveHorizontal(1);
                     invalidate();
                     return true;
                 }
@@ -1564,18 +1563,55 @@ public class ShelfView extends View {
 
     private void drawNormalHeader(Canvas canvas, int w) {
         float x = dp(16);
-        float top = dp(8);
+        float top = dp(6);
+        float rightEdge = w - dp(16);
+
+        // ---- 1) 量右侧按钮块：上排系统入口（3 颗，30dp 高）、下排片单工具（5 颗，28dp 高）----
+        String[] labels = topLabels();
+        int n = labels.length;
+        for (RectF q : topRects) q.setEmpty();
+        if (n == 0) return;
+        int tf = Math.max(0, Math.min(topFocus, n - 1));
+        boolean sel = selMode;
+        int n1 = sel ? n : Math.min(3, n);          // 上排数量（多选态只有一排 全选/完成）
+        int n2 = n - n1;
+        float h1 = sel ? dp(32) : dp(30);
+        float h2 = dp(28);
+        float y1 = sel ? (headerH() - h1) / 2f : dp(6);
+        float y2 = dp(40);
+        float gap1 = dp(8), gap2 = dp(6);
+
+        tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        float[] ws = new float[n];
+        float sum1 = 0, sum2 = 0;
+        for (int i = 0; i < n; i++) {
+            boolean r1 = i < n1;
+            tp.setTextSize(r1 ? dp(12.5f) : dp(12));
+            ws[i] = tp.measureText(labels[i]) + (r1 ? dp(30) : dp(26));
+            if (r1) sum1 += ws[i]; else sum2 += ws[i];
+        }
+        float w1 = n1 > 0 ? sum1 + gap1 * (n1 - 1) : 0f;
+        float w2 = n2 > 0 ? sum2 + gap2 * (n2 - 1) : 0f;
+        float blockW = Math.max(w1, w2);
+        // 给左侧标题区至少留出空间；极端窄屏 / 超长语言时标题区优先
+        blockW = Math.min(blockW, Math.max(0f, w - x - dp(150)));
+        float blockLeft = rightEdge - blockW;
+
+        // 两排同宽对齐：较窄的一排在按钮间摊开多出的空隙（不拉长按钮本身）
+        float extra1 = (n1 > 1 && w1 < blockW) ? (blockW - w1) / (n1 - 1) : 0f;
+        float extra2 = (n2 > 1 && w2 < blockW) ? (blockW - w2) / (n2 - 1) : 0f;
+
+        // ---- 2) 左侧标题 + 副标题（按按钮块让位，过长省略）----
+        float textMax = Math.max(dp(70), blockLeft - x - dp(14));
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(21));
         tp.setColor(Theme.TXT);
-        String headTitle = selMode ? L.t("多选片单") : L.t("我的列表");
-        canvas.drawText(headTitle, x, top + dp(23), tp);
-        float titleW = tp.measureText(headTitle);
+        canvas.drawText(ellipsize(sel ? L.t("多选片单") : L.t("我的列表"), textMax), x, top + dp(25), tp);
 
         int total = 0;
         for (Playlist pl : playlists) total += Math.max(0, pl.count);
         String sub;
-        if (selMode) {
+        if (sel) {
             sub = L.t("已选 ") + selSet.size() + " / " + playlists.size()
                     + L.t(" 张 · A 勾选 · X 全选 · Y 删除 · B 完成");
         } else {
@@ -1588,61 +1624,127 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText(ellipsize(sub, w - x - dp(398)), x, top + dp(43), tp);
+        canvas.drawText(ellipsize(sub, textMax), x, top + dp(48), tp);
 
-        // 顶栏字标胶囊：左侧常显「◈ 儿童守护」「⚙ 家长设置」，右上功能区 6 颗（多选态只留 全选/完成）。
-        // v2.09：不再有「⋯ 更多」二级菜单，三颗常显入口按左右分组直接放顶部。
-        String[] labels = topLabels();
-        float ch = dp(30);
-        float cy = dp(10);
-        float right = w - dp(14);
-        int leftN = selMode ? 0 : 2;    // labels 前两颗是左侧常显胶囊
-        tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tp.setTextSize(dp(12));
-        int tf = labels.length == 0 ? 0 : Math.max(0, Math.min(topFocus, labels.length - 1));
-        for (RectF q : topRects) q.setEmpty();
-        // 右上功能区：从右往左排（最右 = 退出软件），规则沿用 v2.04「只有焦点那颗亮」
-        for (int i = labels.length - 1; i >= leftN; i--) {
-            float tw = tp.measureText(labels[i]);
-            float cw = tw + dp(19);
-            r.set(right - cw, cy, right, cy + ch);
+        // ---- 3) 布局命中矩形：右对齐，上排 / 下排各自从右往左 ----
+        float rr = rightEdge;
+        for (int i = n1 - 1; i >= 0; i--) {
+            r.set(rr - ws[i], y1, rr, y1 + h1);
             topRects[i].set(r);
-            drawTopPill(canvas, labels[i], area == AREA_TOP && tf == i, ch);
-            right = r.left - dp(5);
+            rr -= ws[i] + gap1 + extra1;
         }
-        // 左侧模式 / 家长入口：紧挨标题右侧，和儿童模式头部「儿童守护」胶囊同一位置；空间不足自动缩成短标签
-        if (!selMode) {
-            float llx = x + titleW + dp(16);
-            float limit = right - dp(4);
-            for (int i = 0; i < leftN; i++) {
-                String lb = labels[i];
-                float cw = tp.measureText(lb) + dp(19);
-                if (llx + cw > limit) {
-                    String shortLb = i == 0 ? L.t("◈ 儿童") : L.t("⚙ 家长");
-                    float sw = tp.measureText(shortLb) + dp(19);
-                    if (sw < cw) { lb = shortLb; cw = sw; }
-                }
-                if (llx + cw > limit) break;    // 极窄 / 超长语言：宁可不画也不和右侧重叠
-                r.set(llx, cy, llx + cw, cy + ch);
-                topRects[i].set(r);
-                drawTopPill(canvas, lb, area == AREA_TOP && tf == i, ch);
-                llx = r.right + dp(5);
-            }
+        rr = rightEdge;
+        for (int i = n - 1; i >= n1; i--) {
+            r.set(rr - ws[i], y2, rr, y2 + h2);
+            topRects[i].set(r);
+            rr -= ws[i] + gap2 + extra2;
+        }
+
+        // ---- 4) 绘制：只有光标所在那颗亮（v2.04 规则），退出键用红色 ----
+        for (int i = 0; i < n; i++) {
+            boolean focus = area == AREA_TOP && tf == i;
+            int kind;
+            if (sel) kind = KIND_ACCENT;
+            else if (i == 0) kind = KIND_KID;
+            else if (i == 1) kind = KIND_PARENT;
+            else if (i == 2) kind = KIND_QUIT;
+            else kind = KIND_TOOL;
+            drawTopPill(canvas, topRects[i], labels[i], focus, i < n1 ? h1 : h2, kind);
         }
     }
 
-    /** 顶栏胶囊统一画法（v2.04 规则：只有焦点那颗亮蓝底亮边亮字，其余中性暗底）。 */
-    private void drawTopPill(Canvas canvas, String lb, boolean focus, float ch) {
-        p.setColor(focus ? 0xFF2C4763 : 0xFF243247);
-        canvas.drawRoundRect(r, ch / 2, ch / 2, p);
-        p.setColor(focus ? Theme.ACCENT : 0xFF3E5068);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(focus ? dp(2) : dp(1.1f));
-        canvas.drawRoundRect(r, ch / 2, ch / 2, p);
+    private static final int KIND_KID = 0, KIND_PARENT = 1, KIND_QUIT = 2, KIND_TOOL = 3, KIND_ACCENT = 4;
+
+    /** 顶栏胶囊（v2.10）：按用途分色 —— 儿童守护绿、退出软件红、片单工具弱化中性、其余蓝灰；
+     *  始终只有焦点那颗亮（焦点 = 亮底 + 亮边 + 外发光 + 亮字）。 */
+    private void drawTopPill(Canvas canvas, RectF rc, String lb, boolean focus, float h, int kind) {
+        int bg, line, fg;
+        if (kind == KIND_QUIT) {
+            bg = focus ? 0xFFC0303F : 0xFF3A1F25;
+            line = focus ? 0xFFFFB3BB : 0xFF783A44;
+            fg = focus ? 0xFFFFFFFF : 0xFFF2A3AC;
+        } else if (kind == KIND_KID) {
+            bg = focus ? 0xFF1F5C4E : 0xFF203A39;
+            line = focus ? Theme.GREEN_TXT : 0xFF38685F;
+            fg = focus ? 0xFFF4FFF9 : 0xFFC4E6DA;
+        } else if (kind == KIND_TOOL) {
+            bg = focus ? 0xFF2C4763 : 0xFF1D2A3C;
+            line = focus ? Theme.ACCENT : 0xFF32445B;
+            fg = focus ? Theme.ACCENT_TXT : 0xFFA8BBD2;
+        } else {
+            bg = focus ? 0xFF2C4763 : 0xFF243247;
+            line = focus ? Theme.ACCENT : 0xFF3E5068;
+            fg = focus ? Theme.ACCENT_TXT : 0xFFC5D3E6;
+        }
+        float rad = h / 2f;
         p.setStyle(Paint.Style.FILL);
-        tp.setColor(focus ? Theme.ACCENT_TXT : 0xFFC5D3E6);
+        p.setColor(bg);
+        canvas.drawRoundRect(rc, rad, rad, p);
+        if (focus) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(5f));
+            p.setColor((line & 0x00FFFFFF) | 0x55000000);
+            canvas.drawRoundRect(rc, rad, rad, p);
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(focus ? dp(2f) : dp(1.1f));
+        p.setColor(line);
+        canvas.drawRoundRect(rc, rad, rad, p);
+        p.setStyle(Paint.Style.FILL);
+        tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tp.setTextSize(kind == KIND_TOOL ? dp(12) : dp(12.5f));
+        tp.setColor(fg);
         Paint.FontMetrics fm = tp.getFontMetrics();
-        canvas.drawText(lb, r.left + dp(9.5f), r.centerY() - (fm.ascent + fm.descent) / 2, tp);
+        canvas.drawText(lb, rc.centerX() - tp.measureText(lb) / 2f,
+                rc.centerY() - (fm.ascent + fm.descent) / 2f, tp);
+    }
+
+    /** v2.10：顶栏双排几何导航 —— 左右在同一排内移动到相邻那颗；没有就停住（不回卷到另一排）。 */
+    private boolean topMoveHorizontal(int dir) {
+        String[] ls = topLabels();
+        int n = ls.length;
+        if (n <= 0) return false;
+        int cur = Math.max(0, Math.min(topFocus, n - 1));
+        RectF c = topRects[cur];
+        if (c.isEmpty()) {
+            topFocus = (cur + dir + n) % n;
+            return true;
+        }
+        int best = -1;
+        float bestDist = Float.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            if (i == cur) continue;
+            RectF q = topRects[i];
+            if (q.isEmpty()) continue;
+            if (Math.abs(q.centerY() - c.centerY()) > dp(10)) continue;   // 不同排
+            float d = dir > 0 ? q.left - c.right : c.left - q.right;
+            if (d >= -dp(1) && d < bestDist) { bestDist = d; best = i; }
+        }
+        if (best >= 0) { topFocus = best; return true; }
+        return false;
+    }
+
+    /** v2.10：上下在两排之间跳（就近水平对齐）；已在最外排时返回 false 交给原有回滚逻辑。 */
+    private boolean topMoveVertical(int dir) {
+        String[] ls = topLabels();
+        int n = ls.length;
+        if (n <= 0) return false;
+        int cur = Math.max(0, Math.min(topFocus, n - 1));
+        RectF c = topRects[cur];
+        if (c.isEmpty()) return false;
+        int best = -1;
+        float bestScore = Float.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            if (i == cur) continue;
+            RectF q = topRects[i];
+            if (q.isEmpty()) continue;
+            float dy = dir > 0 ? q.top - c.bottom : c.top - q.bottom;
+            if (dy < -dp(1) || dy > dp(24)) continue;      // 只跳到紧邻的另一排
+            float score = Math.abs(q.centerX() - c.centerX()) + dy * 0.2f;
+            if (score < bestScore) { bestScore = score; best = i; }
+        }
+        if (best >= 0) { topFocus = best; return true; }
+        return false;
     }
 
     private void drawKidHeader(Canvas canvas, int w) {
