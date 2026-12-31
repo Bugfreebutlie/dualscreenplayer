@@ -760,7 +760,7 @@ public class ShelfView extends View {
     /* ================= 布局尺寸 ================= */
 
     private float headerH() {
-        return kidMode ? dp(140) : dp(74);   // v2.10：顶栏改双排（系统入口排 + 片单工具排）
+        return kidMode ? dp(140) : dp(88);   // v2.11：顶栏双排再加留白（74→88），两排间 9dp、上下各 10dp+
     }
 
     private float railLeft() {
@@ -1577,9 +1577,9 @@ public class ShelfView extends View {
         int n2 = n - n1;
         float h1 = sel ? dp(32) : dp(30);
         float h2 = dp(28);
-        float y1 = sel ? (headerH() - h1) / 2f : dp(6);
-        float y2 = dp(40);
-        float gap1 = dp(8), gap2 = dp(6);
+        float y1 = sel ? (headerH() - h1) / 2f : dp(11);
+        float y2 = dp(50);
+        float gap1 = dp(10), gap2 = dp(10);
 
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         float[] ws = new float[n];
@@ -1587,7 +1587,7 @@ public class ShelfView extends View {
         for (int i = 0; i < n; i++) {
             boolean r1 = i < n1;
             tp.setTextSize(r1 ? dp(12.5f) : dp(12));
-            ws[i] = tp.measureText(labels[i]) + (r1 ? dp(30) : dp(26));
+            ws[i] = tp.measureText(labels[i]) + (r1 ? dp(34) : dp(30));
             if (r1) sum1 += ws[i]; else sum2 += ws[i];
         }
         float w1 = n1 > 0 ? sum1 + gap1 * (n1 - 1) : 0f;
@@ -1606,7 +1606,7 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tp.setTextSize(dp(21));
         tp.setColor(Theme.TXT);
-        canvas.drawText(ellipsize(sel ? L.t("多选片单") : L.t("我的列表"), textMax), x, top + dp(25), tp);
+        canvas.drawText(ellipsize(sel ? L.t("多选片单") : L.t("我的列表"), textMax), x, top + dp(29), tp);
 
         int total = 0;
         for (Playlist pl : playlists) total += Math.max(0, pl.count);
@@ -1624,7 +1624,7 @@ public class ShelfView extends View {
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(dp(12));
         tp.setColor(Theme.TXT_SUB);
-        canvas.drawText(ellipsize(sub, textMax), x, top + dp(48), tp);
+        canvas.drawText(ellipsize(sub, textMax), x, top + dp(53), tp);
 
         // ---- 3) 布局命中矩形：右对齐，上排 / 下排各自从右往左 ----
         float rr = rightEdge;
@@ -1670,26 +1670,33 @@ public class ShelfView extends View {
         } else if (kind == KIND_TOOL) {
             bg = focus ? 0xFF2C4763 : 0xFF1D2A3C;
             line = focus ? Theme.ACCENT : 0xFF32445B;
-            fg = focus ? Theme.ACCENT_TXT : 0xFFA8BBD2;
+            fg = focus ? Theme.ACCENT_TXT : 0xFF93A8C2;
         } else {
             bg = focus ? 0xFF2C4763 : 0xFF243247;
             line = focus ? Theme.ACCENT : 0xFF3E5068;
             fg = focus ? Theme.ACCENT_TXT : 0xFFC5D3E6;
         }
         float rad = h / 2f;
+        p.setShader(null);
+        p.setAlpha(255);
+        // v2.11：片单工具组（下排）非焦点时不画边框和实底，只留极淡底 + 弱文字，
+        // 让它退到「次级文字入口」，不再和上排 3 颗主按钮抢重量（原来 8 颗全带描边像堆了两排药丸）。
+        boolean flatTool = (kind == KIND_TOOL && !focus);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(bg);
+        p.setColor(flatTool ? 0x1A2C4763 : bg);
         canvas.drawRoundRect(rc, rad, rad, p);
-        if (focus) {
+        if (!flatTool) {
+            if (focus) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(dp(5f));
+                p.setColor((line & 0x00FFFFFF) | 0x55000000);
+                canvas.drawRoundRect(rc, rad, rad, p);
+            }
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(5f));
-            p.setColor((line & 0x00FFFFFF) | 0x55000000);
+            p.setStrokeWidth(focus ? dp(2f) : dp(1.1f));
+            p.setColor(line);
             canvas.drawRoundRect(rc, rad, rad, p);
         }
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(focus ? dp(2f) : dp(1.1f));
-        p.setColor(line);
-        canvas.drawRoundRect(rc, rad, rad, p);
         p.setStyle(Paint.Style.FILL);
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tp.setTextSize(kind == KIND_TOOL ? dp(12) : dp(12.5f));
