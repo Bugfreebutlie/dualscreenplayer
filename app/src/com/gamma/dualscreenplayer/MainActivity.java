@@ -153,6 +153,100 @@ public class MainActivity extends Activity
 
     private final Handler ui = new Handler(Looper.getMainLooper());
 
+
+    /* v2.12：目录视频数的后台统计（修小雕 v2.11 卡死 / ANR）。
+       v2.11 及以前 fillRows() 在主线程对每个子文件夹调 countVideos()（递归 File.listFiles）；
+       小雕上点进 TF 卡根（Roms 目录 19645 项实测 21.7 秒、内部存储 RetroArch 39512 项 13.4 秒）
+       主线程阻塞超过 5 秒 → 系统报 Input dispatching timed out 的 ANR 并把进程杀掉。
+       现在：主线程只查缓存（cachedDirCount），没缓存先显示占位文字并丢给后台单线程统计，
+       算完回主线程只改那一行的副标题（applyDirCount），不重建列表、不动选中。 */
+    private final java.util.HashMap<String, Integer> dirCountCache = new java.util.HashMap<String, Integer>();
+    private final java.util.HashSet<String> dirCountPending = new java.util.HashSet<String>();
+    private java.util.concurrent.ExecutorService dirCountExec;
+
+    private Integer peekDirCount(File dir) {
+        if (dir == null) return null;
+        synchronized (dirCountCache) {
+            return dirCountCache.get(dir.getAbsolutePath());
+        }
+    }
+
+    private void putDirCount(File dir, int n) {
+        if (dir == null) return;
+        synchronized (dirCountCache) {
+            if (dirCountCache.size() > 4000) dirCountCache.clear();
+            dirCountCache.put(dir.getAbsolutePath(), Integer.valueOf(n));
+        }
+    }
+
+    /** 主线程用：命中缓存直接返回数量；没命中返回 -1 并把目录丢给后台统计（同一目录只排一次）。 */
+    private int cachedDirCount(final File dir) {
+        Integer c = peekDirCount(dir);
+        if (c != null) return c.intValue();
+        if (dir == null) return -1;
+        final String key = dir.getAbsolutePath();
+        synchronized (dirCountPending) {
+            if (!dirCountPending.add(key)) return -1;
+        }
+        if (dirCountExec == null) {
+            dirCountExec = java.util.concurrent.Executors.newSingleThreadExecutor(
+                    new java.util.concurrent.ThreadFactory() {
+                        public Thread newThread(Runnable r) {
+                            Thread t = new Thread(r, "DirCount");
+                            t.setDaemon(true);
+                            return t;
+                        }
+                    });
+        }
+        dirCountExec.execute(new Runnable() {
+            public void run() {
+                int n = 0;
+                try {
+                    n = countVideos(dir, 1);
+                } catch (Throwable ignored) {
+                }
+                final int fn = n;
+                putDirCount(dir, fn);
+                synchronized (dirCountPending) {
+                    dirCountPending.remove(key);
+                }
+                ui.post(new Runnable() {
+                    public void run() {
+                        applyDirCount(key, fn);
+                    }
+                });
+            }
+        });
+        return -1;
+    }
+
+    /** 后台统计完一个目录：只改当前列表里对应那一行的副标题并局部刷新。 */
+    private void applyDirCount(String key, int n) {
+        if (screen == null || rows == null || rows.isEmpty()) return;
+        boolean changed = false;
+        for (int i = 0; i < rows.size(); i++) {
+            ListScreen.Row r = rows.get(i);
+            if (r == null || r.tag == null) continue;
+            String tp;
+            if (r.tag instanceof File) tp = ((File) r.tag).getAbsolutePath();
+            else if (r.tag instanceof String) tp = (String) r.tag;
+            else continue;
+            if (!key.equals(tp)) continue;
+            String sub;
+            if (page == PAGE_KIDLISTS) {
+                sub = n + L.t(" 部视频 · 跟着文件夹自动更新");
+            } else {
+                sub = n > 0 ? n + L.t(" 个视频 ›") : L.t("文件夹 ›");
+            }
+            if (!sub.equals(r.sub)) {
+                r.sub = sub;
+                changed = true;
+            }
+            break;
+        }
+        if (changed) screen.refreshRows();
+    }
+
     /* 上屏 MainActivity 和下屏 BottomActivity 都会把按键转给 handleKey()，
        同一次按下可能来两遍（方向键会跳两行）。用 80ms 窗口按 keyCode 去重。
        长按产生的重复事件（repeatCount>0）不参与去重，否则长按滚动会失灵。 */
@@ -2943,9 +3037,10 @@ public class MainActivity extends Activity
         rows.clear();
         if (page == PAGE_KIDLISTS) {
             for (FolderPlaylists.Item it : KidMode.folders(this)) {
-                int n = FolderPlaylists.count(new File(it.path));
+                // v2.12：主线程只查缓存，没有就后台统计（cachedDirCount）
+                int n = cachedDirCount(new File(it.path));
                 ListScreen.Row r = new ListScreen.Row("📁", it.name,
-                        n + L.t(" 部视频 · 跟着文件夹自动更新"), it.path);
+                        n >= 0 ? n + L.t(" 部视频 · 跟着文件夹自动更新") : L.t("正在统计…"), it.path);
                 r.actions = new String[]{L.t("改名"), "✕"};
                 rows.add(r);
             }
@@ -2973,7 +3068,7 @@ public class MainActivity extends Activity
                     }
                 });
                 for (File f : dirs) {
-                    int n = countVideos(f, 1);
+                    int n = cachedDirCount(f);     // v2.12：不再主线程扫盘
                     ListScreen.Row r = new ListScreen.Row("📁", f.getName(),
                             n > 0 ? n + L.t(" 个视频 ›") : L.t("文件夹 ›"), f);
                     r.dir = true;
@@ -3010,7 +3105,7 @@ public class MainActivity extends Activity
             } else {
                 for (File f : entries) {
                     if (f.isDirectory()) {
-                        int n = countVideos(f, 1);
+                        int n = cachedDirCount(f);    // v2.12：不再主线程扫盘
                         ListScreen.Row r = new ListScreen.Row("📁", f.getName(),
                                 n > 0 ? n + L.t(" 个视频 ›") : L.t("文件夹 ›"), f);
                         r.dir = true;
@@ -5768,46 +5863,75 @@ public class MainActivity extends Activity
             toast(L.t("先点进一个具体文件夹，再点「＋存为列表」"));
             return;
         }
-        final List<File> subs = new ArrayList<File>();
-        int direct = 0;
-        File[] fs = dir.listFiles();
-        if (fs != null) {
-            for (File f : fs) {
-                if (f.getName().startsWith(".")) continue;
-                if (f.isDirectory()) {
-                    if (countVideos(f, 1) > 0) subs.add(f);
-                } else if (isVideo(f)) {
-                    direct++;
-                }
-            }
-        }
-        Collections.sort(subs, new Comparator<File>() {
-            public int compare(File a, File b) {
-                return Sort.natural(a.getName(), b.getName());
-            }
-        });
-        final int total = direct + sumVideos(subs);
-        android.util.Log.i("DualPlayer", "saveDirAsList: dir=" + dir.getAbsolutePath()
-                + " subs=" + subs.size() + " direct=" + direct + " total=" + total
-                + " -> " + ((subs.size() >= 2 || (subs.size() >= 1 && direct > 0)) ? "ask" : "mergeAll"));
-        if (subs.size() >= 2 || (subs.size() >= 1 && direct > 0)) {
-            final int groups = subs.size() + (direct > 0 ? 1 : 0);
-            String msg = subs.size() + L.t(" 个子文件夹") +
-                    (direct > 0 ? "、" + direct + L.t(" 个散在根下的视频") : "");
-            showChoiceDialog("「" + dir.getName() + L.t("」怎么建列表？（") + msg + "）",
-                    new String[]{
-                            L.t("合并成一个列表（共 ") + total + L.t(" 集）"),
-                            L.t("按子文件夹分开建（") + groups + L.t(" 个列表）")
-                    },
-                    new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface d, int which) {
-                            if (which == 0) addFolderToList(dir);
-                            else splitFolderToLists(dir, subs);
+        // v2.12：子目录统计（countVideos 递归）全部挪到后台线程，统计完回主线程弹「合并 / 分开」。
+        // 以前在主线程直接扫：TF 卡 Roms / 内部存储 RetroArch 这种上万文件的目录会卡 5 秒以上（ANR）。
+        Toast.makeText(dlgCtx(), L.t("正在统计文件夹…"), Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            public void run() {
+                final List<File> subs = new ArrayList<File>();
+                int direct = 0;
+                File[] fs = dir.listFiles();
+                if (fs != null) {
+                    for (File f : fs) {
+                        if (f.getName().startsWith(".")) continue;
+                        if (f.isDirectory()) {
+                            Integer c = peekDirCount(f);
+                            if (c == null) {
+                                int k = countVideos(f, 1);
+                                putDirCount(f, k);
+                                c = Integer.valueOf(k);
+                            }
+                            if (c.intValue() > 0) subs.add(f);
+                        } else if (isVideo(f)) {
+                            direct++;
                         }
-                    });
-            return;
-        }
-        addFolderToList(dir);
+                    }
+                }
+                Collections.sort(subs, new Comparator<File>() {
+                    public int compare(File a, File b) {
+                        return Sort.natural(a.getName(), b.getName());
+                    }
+                });
+                int tot = direct;
+                for (File subDir : subs) {
+                    Integer c = peekDirCount(subDir);
+                    if (c == null) {
+                        int k = countVideos(subDir, 1);
+                        putDirCount(subDir, k);
+                        c = Integer.valueOf(k);
+                    }
+                    tot += c.intValue();
+                }
+                final int fDirect = direct;
+                final int total = tot;
+                android.util.Log.i("DualPlayer", "saveDirAsList: dir=" + dir.getAbsolutePath()
+                        + " subs=" + subs.size() + " direct=" + fDirect + " total=" + total
+                        + " -> " + ((subs.size() >= 2 || (subs.size() >= 1 && fDirect > 0)) ? "ask" : "mergeAll"));
+                ui.post(new Runnable() {
+                    public void run() {
+                        if (isFinishing()) return;
+                        if (subs.size() >= 2 || (subs.size() >= 1 && fDirect > 0)) {
+                            final int groups = subs.size() + (fDirect > 0 ? 1 : 0);
+                            String msg = subs.size() + L.t(" 个子文件夹") +
+                                    (fDirect > 0 ? "、" + fDirect + L.t(" 个散在根下的视频") : "");
+                            showChoiceDialog("「" + dir.getName() + L.t("」怎么建列表？（") + msg + "）",
+                                    new String[]{
+                                            L.t("合并成一个列表（共 ") + total + L.t(" 集）"),
+                                            L.t("按子文件夹分开建（") + groups + L.t(" 个列表）")
+                                    },
+                                    new DialogInterface.OnClickListener() {
+                                        public void onClick(DialogInterface d, int which) {
+                                            if (which == 0) addFolderToList(dir);
+                                            else splitFolderToLists(dir, subs);
+                                        }
+                                    });
+                            return;
+                        }
+                        addFolderToList(dir);
+                    }
+                });
+            }
+        }, "SaveDirCount").start();
     }
 
     /** 每个子文件夹各建一个列表，名字像「第一季」就直接用它。 */

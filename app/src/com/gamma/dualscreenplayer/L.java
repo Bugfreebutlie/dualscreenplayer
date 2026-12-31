@@ -515,6 +515,8 @@ final class L {
         m.put("已取消儿童守护设置", "Kids Guard setup canceled");
         m.put("已取消打开家长设置", "Parent settings canceled");
         m.put("已取消搜索", "Search canceled");
+        m.put("正在统计…", "Counting…");
+        m.put("正在统计文件夹…", "Counting folder…");
         m.put("已取消添加文件夹片单", "Add folder list canceled");
         m.put("已取消解锁", "Unlock canceled");
         m.put("已取消退出 · 仍在儿童模式", "Exit canceled · still in Kids Mode");

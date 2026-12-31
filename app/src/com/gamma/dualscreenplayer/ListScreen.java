@@ -354,6 +354,11 @@ public class ListScreen extends LinearLayout {
         adapter.notifyDataSetChanged();
     }
 
+    /** v2.12：行内容在外部被改了（如后台统计完目录视频数回填 Row.sub）后局部刷新，不动选中。 */
+    public void refreshRows() {
+        adapter.notifyDataSetChanged();
+    }
+
     public void setSelected(int pos) {
         if (pos < 0 || pos >= rows.size()) return;
         selected = pos;

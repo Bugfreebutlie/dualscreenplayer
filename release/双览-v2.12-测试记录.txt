@@ -1,0 +1,60 @@
+双览播放器 v2.12 测试记录（2026-12-31，小雕 eca40338）
+====================================================
+
+一、为什么卡死（用户 20:14 的操作日志分析）
+------------------------------------------
+用户日志（logcat -b events）：
+- 20:14:10 从副屏桌面点图标启动双览；20:14:12/18/22/32/35/36 连续点按下屏；
+- 20:14:38.782 am_anr: Input dispatching timed out（BottomActivity 等 MotionEvent 5001ms）
+- 20:14:47 用户连按返回（key_back_press ×10+）
+- 20:14:57.828 第二次 am_anr（等 KeyEvent 5000ms）
+- 20:15:13 进程被系统杀掉（signal 9）
+
+从 /data/anr（经 dumpsys dropbox --print data_app_anr）读到主线程 6658 的调用栈：
+  java.io.UnixFileSystem.list0 / File.list / File.listFiles
+  ← MainActivity.countVideos
+  ← MainActivity.fillRows
+  ← MainActivity.renderBottomInner / renderBottom
+  ← MainActivity.pickChoose ← ListScreen$4.onItemClick
+
+根因：v2.11 及以前 fillRows() 在主线程对目录里每个子文件夹同步调 countVideos()
+（递归 File.listFiles，每个目录预算 4000 项），小雕上点进 TF 卡根 / 内部存储根时：
+- 实测 TF 卡 Roms 目录递归 19645 项要 21.7 秒、内部存储 RetroArch 39512 项要 13.4 秒；
+- countVideos 对每一项还要 isDirectory()（FUSE stat），主线程直接阻塞 >5 秒 → 系统判 ANR。
+同一问题也在 saveCurrentDirAsList()（「＋存为列表」）里存在（主线程 countVideos + sumVideos）。
+
+二、v2.12 改了什么
+------------------
+1. MainActivity 新增「目录视频数后台统计 + 缓存」：
+   - dirCountCache（路径→数量，上限 4000 条自动清）、dirCountPending 去重；
+   - cachedDirCount(dir)：命中缓存立即返回；未命中返回 -1，并交给单线程后台 Executor（线程名 DirCount，daemon）
+     调 countVideos 统计，算完 putDirCount 后 post 回主线程 applyDirCount；
+   - applyDirCount：只改当前 rows 里同路径那一行的副标题（如「260 个视频 ›」），
+     然后 screen.refreshRows() 局部刷新，不重建列表、不动选中、不丢滚动位置。
+2. fillRows() 三处同步统计改为 cachedDirCount：
+   - PAGE_KIDLISTS（儿童片单管理页）：未知时显示「正在统计…」（新增译文），算完显示「N 部视频 · 跟着文件夹自动更新」；
+   - PAGE_KIDPICK（选儿童文件夹）：未知时先显示「文件夹 ›」，算完回填「N 个视频 ›」；
+   - PAGE_DIR（存储浏览 / 本地目录）：同上。
+3. saveCurrentDirAsList()（「＋存为列表」）：子目录判定、total 统计全部挪到后台线程，
+   算完 ui.post 回主线程再弹「合并 / 分开」选择框；期间先 Toast「正在统计文件夹…」。
+4. ListScreen 增加 refreshRows()（adapter.notifyDataSetChanged()）。
+5. L.java 新增译文：「正在统计…」→ Counting…、「正在统计文件夹…」→ Counting folder…。
+6. 版本：versionCode 115 / versionName 2.12（AndroidManifest.xml 与 build_player.sh 同步）。
+
+三、小雕真机验证（eca40338，1280×960 下屏 display 2，v2.12）
+------------------------------------------------------------
+1. 顶栏「存储」→ 选择存储页（内部存储 / TF 卡）→ 点 TF 卡（/storage/3024-04FC 根，22 个子文件夹）：
+   列表立刻出现（占位「文件夹 ›」），不再卡死；随后后台陆续回填：
+   Roms →「663 个视频 ›」、动画片 →「476 个视频 ›」，无视频目录保持「文件夹 ›」。
+2. 进入 动画片 → 3 个子文件夹立刻显示并回填：安全警长啦咘啦哆 60、布鲁伊 156、螺丝钉 260。
+3. 返回选择存储 → 内部存储（23 个子文件夹）立刻显示；aethersx2DATA 8、pegasus-frontend 24 等回填；
+   进入 RetroArch（16 个子文件夹）也是秒开。
+4. 全程 logcat events 中 am_anr 数量为 0；无 FATAL / AndroidRuntime 异常。
+5. 手柄焦点、返回（B）、R2 跳到底等操作在列表显示/后台统计进行中都即时响应。
+
+四、产物与收尾
+--------------
+- release/双览播放器-v2.12.apk（md5 63917d4f291216ce417c5edae2c4f966）
+- 本文件：release/双览-v2.12-测试记录.txt
+- 收尾：am force-stop 双览 → 双屏 Home 回桌面（核对前台为 launcher3 QuickstepLauncher / SecondaryDisplayLauncher）；
+  未 reboot、未动用户数据（未进儿童守护设置、未新建/删除任何片单）；本地临时截图已删除。
