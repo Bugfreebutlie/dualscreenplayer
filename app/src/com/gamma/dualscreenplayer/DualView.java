@@ -1037,9 +1037,10 @@ public class DualView extends FrameLayout {
                     b.setBackgroundTintList(null);
                     continue;
                 }
+                // v2.06：只有落点那颗用功能色，其它没选中的统一中性暗底
                 b.setBackground(on
                         ? Ui.press(n.fill, RING, dp(2.6f), dp(n.radiusDp))
-                        : Ui.pressFocus(getContext(), n.fill, n.radiusDp));
+                        : Ui.pressFocus(getContext(), 0xFF243247, n.radiusDp));
                 b.setBackgroundTintList(null);
             }
         }

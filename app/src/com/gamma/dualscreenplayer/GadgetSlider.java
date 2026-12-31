@@ -148,7 +148,8 @@ public class GadgetSlider extends View {
         String val = value + "%";
         tp.setTextSize(dp(17));
         tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        tp.setColor(focused ? Theme.ACCENT : Theme.BLUE);
+        // v2.06：没焦点时数值/进度条也压暗，只有光标落到的这张滑条卡才亮
+        tp.setColor(focused ? Theme.ACCENT : 0xFF7EA0C8);
         tp.setTextAlign(Paint.Align.RIGHT);
         Paint.FontMetrics vfm = tp.getFontMetrics();
         canvas.drawText(val, w - dp(15), labelCy - (vfm.ascent + vfm.descent) / 2f, tp);
@@ -172,7 +173,7 @@ public class GadgetSlider extends View {
         // 已填充段
         if (cx > trackLeft) {
             fill.set(trackLeft, trackCy - trackH / 2f, cx, trackCy + trackH / 2f);
-            p.setColor(focused ? Theme.ACCENT : Theme.BLUE);
+            p.setColor(focused ? Theme.ACCENT : 0xFF4E7FB5);
             canvas.drawRoundRect(fill, trackH / 2f, trackH / 2f, p);
         }
 
@@ -183,7 +184,7 @@ public class GadgetSlider extends View {
         canvas.drawCircle(cx, trackCy, thumbR, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(dp(2.2f));
-        p.setColor(focused ? Theme.ACCENT : Theme.BLUE);
+        p.setColor(focused ? Theme.ACCENT : 0xFF4E7FB5);
         canvas.drawCircle(cx, trackCy, thumbR, p);
         p.setStyle(Paint.Style.FILL);
     }

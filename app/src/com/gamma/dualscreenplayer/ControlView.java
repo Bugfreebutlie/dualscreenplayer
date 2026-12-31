@@ -844,7 +844,8 @@ public class ControlView extends LinearLayout {
     private void refreshState() {
         if (stateView == null) return;
         String s = stateText == null ? "" : stateText;
-        if (resumeNote != null && resumeNote.length() > 0) s = resumeNote + " · " + s;
+        // v2.02：开播回调的「已从 m:ss 继续播放」已经带同样信息，不再叠加 resumeNote 前缀
+        if (resumeNote != null && resumeNote.length() > 0 && !s.contains(resumeNote)) s = resumeNote + " · " + s;
         if (nextTitle != null && nextTitle.length() > 0) {
             s = s + L.t("  ·  下一集  ") + nextTitle;
         }
@@ -963,7 +964,9 @@ public class ControlView extends LinearLayout {
             card.set(dpf(1.5f), dpf(1.5f), w - dpf(1.5f), h - dpf(1.5f));
             bp.setShader(null);
             bp.setStyle(Paint.Style.FILL);
-            bp.setColor(fill);
+            // v2.06：选中高亮、没选中暗 —— 只有光标落点的那颗用它的功能色（暂停蓝 / 双屏同放青 /
+            // 停止·退出红）；其它没选中的按钮一律中性暗底灰边，不再一直亮着抢「选中」的辨识度。
+            bp.setColor(focused ? fill : 0xFF243247);
             canvas.drawRoundRect(card, rad, rad, bp);
             if (focused) {
                 bp.setColor(0x1AFFFFFF);
@@ -974,19 +977,21 @@ public class ControlView extends LinearLayout {
             }
             bp.setStyle(Paint.Style.STROKE);
             bp.setStrokeWidth(dpf(focused ? 2.6f : 1.1f));
-            bp.setColor(focused ? RING : stroke);
+            bp.setColor(focused ? RING : 0xFF3E5068);
             canvas.drawRoundRect(card, rad, rad, bp);
             bp.setStyle(Paint.Style.FILL);
 
             float cx = w / 2f;
             boolean twoLine = sub.length() > 0;
+            int txtC = focused ? textColor : 0xFFC5D3E6;
+            int subC = focused ? 0xB8E8F2FF : 0x99BACAE0;
             if (icon != ICON_NONE) {
                 float cy = twoLine ? h * 0.40f : h * 0.5f;
-                drawIcon(canvas, cx, cy, icon, textColor);
+                drawIcon(canvas, cx, cy, icon, txtC);
                 if (twoLine) {
                     tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
                     tp.setTextSize(dpf(subSp));
-                    tp.setColor(0xB8E8F2FF);
+                    tp.setColor(subC);
                     tp.setTextAlign(Paint.Align.CENTER);
                     Paint.FontMetrics fm = tp.getFontMetrics();
                     float sy = h * 0.74f;
@@ -996,14 +1001,14 @@ public class ControlView extends LinearLayout {
             } else if (twoLine) {
                 tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 tp.setTextSize(dpf(mainSp));
-                tp.setColor(textColor);
+                tp.setColor(txtC);
                 tp.setTextAlign(Paint.Align.CENTER);
                 Paint.FontMetrics fm = tp.getFontMetrics();
                 float my = h * 0.39f;
                 canvas.drawText(text, cx, my - (fm.ascent + fm.descent) / 2f, tp);
                 tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
                 tp.setTextSize(dpf(subSp));
-                tp.setColor(0xB8E8F2FF);
+                tp.setColor(subC);
                 Paint.FontMetrics sm = tp.getFontMetrics();
                 float sy = h * 0.72f;
                 canvas.drawText(sub, cx, sy - (sm.ascent + sm.descent) / 2f, tp);
@@ -1011,7 +1016,7 @@ public class ControlView extends LinearLayout {
             } else {
                 tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 tp.setTextSize(dpf(mainSp));
-                tp.setColor(textColor);
+                tp.setColor(txtC);
                 tp.setTextAlign(Paint.Align.CENTER);
                 Paint.FontMetrics fm = tp.getFontMetrics();
                 canvas.drawText(text, cx, h / 2f - (fm.ascent + fm.descent) / 2f, tp);
